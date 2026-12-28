@@ -65,7 +65,7 @@ Criar um protótipo mínimo que:
 3. detecte navegação SPA do YouTube;
 4. envie uma mensagem de um content script ao background e ao painel;
 5. leia e grave um registro de teste no IndexedDB;
-6. confirme que o cache de sessão não vira persistência permanente;
+6. confirme que o `NavigationCache` é efêmero e não vira persistência permanente;
 7. execute um teste automatizado básico nos dois navegadores.
 
 Se WXT ou alguma API de painel não atender a um dos navegadores-alvo, adaptar a camada de compatibilidade antes de espalhar dependências específicas pelo código.
