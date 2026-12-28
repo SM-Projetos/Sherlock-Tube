@@ -905,19 +905,7 @@ Chrome e Firefox apresentam diferenças operacionais. **Mitigação:** camada de
 
 ## 16. Estratégia de implementação
 
-Esta é a mesma sequência canônica definida na [Seção 21.12 da arquitetura técnica](./TECHNICAL-ARCHITECTURE.md#2112-sequência-canônica-de-implementação). Não manter fases paralelas ou uma ordem alternativa neste documento.
-
-1. **Etapa 0 — Compatibilidade e riscos críticos:** builds Chrome/Firefox, painéis, mensageria, navegação SPA, recuperação após suspensão, IndexedDB mínimo, cache limitado e prova OAuth por navegador.
-2. **Etapa 1 — Coleta pública mínima e painel vertical:** detectar contextos prioritários, coletar dados públicos disponíveis e exibir proveniência/indisponibilidade, sem persistência automática.
-3. **Etapa 2 — Banco, primeiro salvamento e exportação local:** seleção/confirmação, deduplicação, histórico preciso, jobs para operações volumosas e exportação/importação JSON versionada com validação e confirmação.
-4. **Etapa 3 — Painel contextual completo:** ferramentas, configurações, pesquisa, playlists, Shorts e recursos textuais conforme fontes e permissões validadas.
-5. **Etapa 4 — YouTube Data API v3:** chave do usuário, consultas explícitas, orçamento por endpoint, preferência por IDs conhecidos, paginação e alertas.
-6. **Etapa 5 — Análises e agente IA:** cálculos determinísticos, interpretação IA e integração inicial de um provedor extensível.
-7. **Etapa 6 — YouTube Analytics OAuth:** somente após aprovação da prova de conceito e validação de redirects, escopos e políticas.
-8. **Etapa 7 — Backup e restauração:** backup criptografado, integridade, retenção e restauração segura, sem segredos exportados.
-9. **Etapa 8 — Estabilização e distribuição:** compatibilidade, testes, acessibilidade, documentação, privacidade e publicação.
-
-A ordem só poderá mudar mediante justificativa técnica registrada, sem remover requisitos aprovados.
+A sequência canônica de implementação está definida exclusivamente na [Seção 21.12 da arquitetura técnica](./TECHNICAL-ARCHITECTURE.md#2112-sequência-canônica-de-implementação). Este documento não replica fases para evitar divergência: qualquer alteração de ordem deve ser registrada na arquitetura e justificada tecnicamente.
 
 ## 17. Diretrizes arquiteturais
 
@@ -1043,5 +1031,5 @@ Esta seção resume decisões obrigatórias. A especificação detalhada e suas 
 - OAuth é testado separadamente em Chrome e Firefox na Etapa 0, sem presumir redirect/client equivalentes.
 - Exportação e importação JSON versionadas são obrigatórias junto ao primeiro fluxo de salvamento.
 - Segredos são excluídos de toda exportação e backup, inclusive criptografado; o usuário reinsere chaves e reconecta OAuth após restauração.
-- A sequência única de implementação é a da Seção 16 deste documento e Seção 21.12 da arquitetura técnica.
+- A sequência única de implementação é a da Seção 21.12 da arquitetura técnica; este documento apenas remete a ela, sem manter uma lista paralela de fases.
 
