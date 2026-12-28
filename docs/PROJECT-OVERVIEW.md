@@ -2,7 +2,7 @@
 
 > **Status:** planejamento e especificação inicial; não representa funcionalidades já implementadas.  
 > **Natureza:** projeto open-source.  
-> **Objetivo:** desenvolver uma extensão de navegador para inteligência, pesquisa e análise de conteúdo do YouTube.
+> **Objetivo principal:** otimização estratégica de SEO e desempenho de conteúdo no YouTube, apoiada por descoberta de oportunidades, coleta e análise de dados e inteligência artificial.
 
 ## Documentos de referência
 
@@ -11,32 +11,33 @@
 
 ## 1. Visão geral
 
-O Sherlock Tube será uma extensão de navegador voltada à inteligência e análise de conteúdo do YouTube. A referência funcional inclui ferramentas como vidIQ e TubeBuddy, mas a proposta é construir uma solução própria que combine coleta de dados, histórico de métricas, análise estatística, inteligência artificial e um agente capaz de executar investigações em várias etapas.
+O Sherlock Tube será uma extensão de navegador para **descoberta de oportunidades, inteligência competitiva e otimização de conteúdo para YouTube**, tendo SEO e estratégia editorial como finalidade principal.
 
-A ferramenta não deverá ser apenas um painel de estatísticas. Seu propósito é ajudar o usuário a responder perguntas como:
+A coleta de dados não é o fim do produto: é a base de evidências que alimenta mecanismos de comparação, cálculos locais e agentes de IA. O resultado esperado é ajudar o usuário a decidir **o que produzir, como posicionar o conteúdo e como apresentá-lo**.
 
-- Quais assuntos estão ganhando popularidade?
-- Quais vídeos apresentam desempenho muito acima do padrão do próprio canal?
-- Quais canais estão crescendo mais rapidamente?
-- Quais temas apresentam oportunidades de produção?
-- Quais títulos e miniaturas parecem ter maior potencial de atrair cliques?
-- O que os comentários revelam sobre os interesses do público?
-- Quais características aparecem nos vídeos de melhor desempenho de determinado nicho?
-- Que conteúdo vale a pena produzir considerando os dados disponíveis?
+A plataforma deverá encontrar vídeos fora da curva — inclusive de canais pequenos ou pouco conhecidos —, identificar padrões que mereçam investigação e coletar dados desses vídeos para análise. Não deverá se limitar a analisar URLs que o usuário já conhece, abriu ou salvou.
 
-A extensão combinará informações públicas, dados privados autorizados do próprio canal, histórico coletado ao longo do tempo e análises realizadas por IA.
+As entregas de inteligência deverão incluir:
+- **SEO e descoberta:** palavras-chave, tags disponíveis e sugeridas, títulos e descrições adequados ao tema e à intenção de busca.
+- **Apresentação:** conceito de thumbnail/capa, composição, elementos visuais e texto curto sugerido.
+- **Estratégia editorial:** temas, ângulos, lacunas de conteúdo e oportunidades de diferenciação.
+- **Produção:** estrutura e roteiro fundamentados em pesquisa, concorrência, público e objetivo do canal.
+
+A ferramenta não deverá prometer posições, visualizações, CTR ou crescimento garantidos. Recomendações são hipóteses fundamentadas, não previsões certas. A extensão combinará informações públicas, dados privados autorizados do próprio canal, histórico coletado ao longo do tempo e análises realizadas por IA.
+
+A referência funcional inclui ferramentas como vidIQ e TubeBuddy, mas a proposta é construir uma solução própria que integre descoberta, coleta, análise estatística, inteligência artificial e um agente capaz de executar investigações em várias etapas.
 
 ## 2. Objetivos principais
 
-1. Transformar a página do YouTube em um ambiente de pesquisa e análise.
-2. Disponibilizar informações relevantes sobre vídeos e canais sem exigir navegação constante entre ferramentas.
-3. Construir histórico próprio de métricas para identificar crescimento, tendências e mudanças de desempenho.
-4. Oferecer análises estatísticas e interpretativas com auxílio de IA.
-5. Permitir pesquisas em linguagem natural por meio de um agente com acesso controlado às ferramentas da extensão.
-6. Manter os dados do usuário em armazenamento local por padrão.
-7. Permitir backup e restauração por arquivos ou serviços de nuvem.
-8. Funcionar em diferentes navegadores a partir de uma única base de código.
-9. Ser modular, extensível, seguro e sustentável para manutenção.
+1. Descobrir oportunidades de conteúdo e vídeos fora da curva em temas, nichos e canais pesquisados.
+2. Transformar dados coletados em recomendações práticas de SEO e estratégia para YouTube.
+3. Gerar análises e sugestões fundamentadas de títulos, descrições, tags, thumbnails, temas e roteiros.
+4. Comparar vídeos e canais, identificar padrões, lacunas e sinais de desempenho excepcional.
+5. Construir histórico próprio de métricas para observar evolução e velocidade de crescimento quando houver medições repetidas.
+6. Disponibilizar informações relevantes sobre vídeos e canais sem exigir navegação constante entre ferramentas.
+7. Permitir pesquisas em linguagem natural por meio de agentes com acesso controlado às ferramentas da extensão.
+8. Manter os dados do usuário em armazenamento local por padrão, com backup e restauração sob controle do usuário.
+9. Funcionar em diferentes navegadores a partir de uma base de código modular, segura e sustentável.
 
 ## 3. Funcionamento geral
 
@@ -143,49 +144,74 @@ Exemplo ilustrativo:
 
 **Limitação:** não há garantia de acesso ao histórico completo de métricas públicas de concorrentes. O histórico próprio começa a ser construído a partir do momento em que a extensão realiza as primeiras coletas.
 
-### 4.4. Identificação de vídeos fora da curva
+### 4.4. Descoberta e identificação de vídeos fora da curva
 
-A extensão deverá identificar conteúdos cujo desempenho seja significativamente superior ao padrão de seus respectivos canais. A análise poderá considerar:
+A extensão deverá oferecer uma ferramenta de descoberta ativa. O usuário poderá pesquisar por palavra-chave, assunto, nicho, canal, idioma, região e período, e receber uma lista de vídeos candidatos à análise. A descoberta não dependerá de o usuário já conhecer, abrir ou salvar os vídeos previamente.
 
-- Visualizações atuais e idade do vídeo.
-- Média de visualizações dos demais vídeos.
-- Velocidade de crescimento.
-- Relação entre visualizações e inscritos.
-- Desempenho de vídeos semelhantes.
-- Popularidade do assunto.
-- Histórico disponível.
+A ferramenta deverá procurar e classificar, sem confundir, pelo menos três fenômenos:
 
-Não deverá utilizar somente a quantidade absoluta de visualizações: o contexto do canal e a idade do vídeo são essenciais.
+- **Vídeo popular:** possui volume absoluto elevado de visualizações. Popularidade isolada não comprova desempenho excepcional.
+- **Vídeo fora da curva:** apresenta desempenho muito superior ao padrão de um grupo comparável — por exemplo, em relação aos outros vídeos do próprio canal ou a vídeos semelhantes do mesmo nicho, formato e faixa de idade.
+- **Vídeo em aceleração/tendência:** demonstra crescimento recente acima do padrão. A velocidade ou aceleração só poderá ser afirmada quando houver medições em instantes distintos ou outra fonte temporal confiável.
 
-### 4.5. Pesquisa de nichos e oportunidades
+A análise deverá considerar, quando disponíveis:
+- visualizações atuais e idade do vídeo;
+- mediana, distribuição e faixa típica de visualizações dos demais vídeos do canal;
+- desempenho relativo a vídeos comparáveis por tema, formato, idioma, região e período;
+- relação entre visualizações e inscritos, como indicador contextual e não como medida de alcance ou CTR;
+- frequência e consistência de publicação do canal;
+- histórico de observações coletado pelo Sherlock Tube;
+- sinais de crescimento recente, somente quando houver observações temporais suficientes;
+- disponibilidade e qualidade da amostra usada como referência.
+
+A classificação não deverá depender de um único número nem de um limite universal de visualizações. Sempre que possível, usar estatísticas robustas, como mediana, percentis e desvios relativos, para reduzir distorções causadas por poucos vídeos virais. A fórmula e os pesos de qualquer score deverão ser documentados, explicáveis e configuráveis após validação com conjuntos reais.
+
+A ferramenta deverá informar por que um vídeo foi sinalizado, quais referências foram usadas, quantos vídeos compõem a amostra, quais campos estavam ausentes e qual é o nível de confiança. Se não houver amostra comparável suficiente, apresentar “candidato promissor” ou “dados insuficientes”, em vez de afirmar que é um outlier confirmado.
+
+A relação visualizações/inscritos é apenas uma heurística: inscritos não equivalem a impressões, a contagem pública pode ser arredondada ou oculta e formatos diferentes têm dinâmicas distintas. Não inferir CTR, alcance, retenção ou velocidade de crescimento a partir de visualizações isoladas.
+
+O usuário deverá poder abrir um candidato, inspecionar os dados coletados e selecionar quais vídeos, canais, comentários e demais informações deseja salvar. A descoberta e a análise temporária não devem persistir dados automaticamente; a regra de confirmação de salvamento continua válida.
+
+### 4.5. Pesquisa de nichos, concorrentes e oportunidades
 
 Recursos previstos:
+- pesquisar vídeos por termos, perguntas, temas e nichos;
+- descobrir canais relacionados e canais emergentes;
+- localizar vídeos populares, candidatos fora da curva e vídeos em aceleração;
+- filtrar por idioma, região, período, duração/formato, canal e outros critérios que a fonte permitir;
+- comparar vídeos de diferentes canais e identificar assuntos recorrentes;
+- detectar lacunas de conteúdo, saturação temática e ângulos pouco explorados;
+- acompanhar canais selecionados e identificar novas publicações, mediante configuração do usuário;
+- permitir que o usuário refine a pesquisa e selecione os resultados para coleta aprofundada.
 
-- Encontrar canais de determinado segmento.
-- Pesquisar vídeos por tema.
-- Identificar assuntos recorrentes.
-- Descobrir conteúdos com desempenho elevado.
-- Encontrar canais emergentes.
-- Identificar assuntos presentes em diferentes canais.
-- Detectar oportunidades de produção.
-- Comparar concorrentes.
+A busca deverá combinar fontes e estratégias compatíveis com as permissões disponíveis. A YouTube Data API pode localizar recursos e ordenar resultados por visualizações, mas a lista de pesquisa não fornece, sozinha, todo o conjunto de estatísticas necessário à análise comparativa. Os IDs encontrados deverão ser enriquecidos por consultas apropriadas de vídeos e canais. A pesquisa também poderá aproveitar resultados e dados públicos expostos nas páginas do YouTube, respeitando as limitações técnicas e sem depender de endpoints internos não documentados.
 
-A IA poderá analisar os resultados e apresentar oportunidades fundamentadas nos dados coletados.
+A IA poderá interpretar os resultados e sugerir oportunidades, mas deverá receber evidências estruturadas e limitações da coleta. Não poderá inventar dados ausentes nem tratar a ordenação da busca como prova de desempenho fora da curva.
 
-### 4.6. SEO e palavras-chave
+### 4.6. SEO, posicionamento e recomendações de conteúdo
 
-O módulo deverá oferecer:
+Este módulo representa o objetivo principal do Sherlock Tube. Deverá transformar dados de vídeos, canais, pesquisas, concorrentes e histórico em recomendações acionáveis.
 
-- Análise de títulos e descrições.
-- Identificação de palavras-chave encontradas.
-- Extração de termos recorrentes.
-- Comparação entre vídeos.
-- Identificação de assuntos relacionados.
-- Sugestões de palavras-chave.
-- Análise de coerência entre título, descrição e conteúdo.
-- Identificação de padrões em vídeos de bom desempenho.
+A análise deverá oferecer:
+- identificação de termos e palavras-chave observados nas fontes;
+- agrupamento de termos, perguntas e assuntos relacionados;
+- comparação de títulos, descrições e temas de vídeos de referência;
+- identificação de padrões recorrentes em vídeos com desempenho excepcional;
+- análise de intenção de busca, adequação ao público e coerência entre promessa, título, descrição e conteúdo;
+- identificação de lacunas, saturação e oportunidades de diferenciação;
+- sugestões de palavras-chave e tags, sempre separadas dos termos efetivamente observados.
 
-A ferramenta deverá diferenciar palavras-chave efetivamente encontradas de sugestões produzidas pela IA.
+A IA deverá produzir, quando solicitada e com base no contexto disponível:
+1. **Tags:** lista priorizada, distinguindo termos observados de sugestões geradas.
+2. **Título:** alternativas com justificativa de SEO, clareza, intenção e potencial de clique, sem prometer CTR.
+3. **Descrição:** texto estruturado, natural e coerente com o vídeo, com termos relevantes sem repetição artificial.
+4. **Thumbnail/capa:** briefing visual com conceito, composição, foco, elementos, contraste e eventual texto curto; a geração de imagem é uma capacidade separada e não presumida.
+5. **Tema:** sugestões de assuntos, ângulos, perguntas e diferenciação com base nas oportunidades encontradas.
+6. **Roteiro:** estrutura, gancho, desenvolvimento, transições e encerramento, alinhados ao público, formato, duração e objetivo informados.
+
+As recomendações deverão indicar justificativas, evidências utilizadas, limitações e grau de confiança. A ferramenta deverá distinguir claramente dado observado, cálculo determinístico, inferência e conteúdo criativo produzido pela IA. Não prometer posicionamento, visualizações, retenção ou resultados garantidos.
+
+O perfil do canal — público, idioma, nicho, formato, duração, estilo editorial e objetivos — deverá ser informado pelo usuário ou obtido de configuração explícita. A IA não deverá presumir esses atributos sem sinalizar a hipótese.
 
 ### 4.7. Análise de comentários
 
@@ -304,13 +330,14 @@ O fallback deverá respeitar limites e regras de cada serviço. Não deverá exi
 8. Comparar resultados.
 9. Identificar informações ausentes.
 10. Fazer novas consultas quando justificadas.
-11. Produzir relatório fundamentado.
+11. Preparar recomendações de tags, títulos, descrições, thumbnails, temas e roteiros conforme solicitado.
+12. Produzir relatório fundamentado, com evidências, limitações e confiança.
 
 A execução deverá ocorrer por etapas, com registro de progresso. O agente não deverá inventar informações quando não conseguir obtê-las.
 
 ### 5.4. Exemplo de investigação
 
-Solicitação: “Analise os canais deste nicho, descubra quais vídeos estão crescendo mais rapidamente e identifique oportunidades de conteúdo.”
+Solicitação: “Pesquise este nicho, encontre vídeos fora da curva e identifique oportunidades de SEO e novos conteúdos.”
 
 O agente deverá:
 
@@ -346,6 +373,18 @@ O código realizará percentuais, médias, taxas de crescimento, diferenças, co
 A IA será utilizada para interpretar resultados, explicar padrões, relacionar informações, identificar oportunidades, produzir hipóteses, elaborar recomendações e resumir conjuntos maiores de informações.
 
 Essa separação reduz custos e evita delegar operações matemáticas simples ao modelo.
+
+### 5.7. Contrato das análises e recomendações de IA
+
+Cada análise deverá receber um pacote de contexto mínimo e estruturado, específico para a tarefa, contendo dados relevantes, origem, instante de observação, precisão, amostra de comparação, cálculos já realizados e limitações conhecidas. Não enviar indiscriminadamente todo o banco ou todo o histórico ao modelo.
+
+A saída deverá separar: (a) fatos observados com referência aos registros/fontes; (b) métricas calculadas pelo código e sua fórmula; (c) inferências e hipóteses da IA; e (d) propostas criativas. Recomendações de tags, títulos, descrições, thumbnails, temas e roteiros deverão conter justificativa e vínculo com as evidências usadas. Quando faltarem dados, a IA deverá declarar a lacuna e reduzir o grau de confiança, em vez de completar com fatos inventados.
+
+O contexto enviado a cada provedor deverá respeitar limites de tokens, custo, privacidade e consentimento. A interface deverá informar quais categorias de dados serão transmitidas ao serviço externo, especialmente comentários, transcrições e dados privados do canal. O usuário deverá poder revisar ou limitar esse envio conforme as configurações e permissões aplicáveis.
+
+### 5.8. Parâmetros do canal e do público
+
+As análises de conteúdo deverão considerar, quando fornecidos, nicho, público-alvo, idioma, região, formato (Shorts, vídeo longo ou transmissão), duração desejada, estilo editorial, objetivo do vídeo e recursos de produção disponíveis. A ausência desses parâmetros deverá ser tratada como incerteza explícita; a IA poderá solicitar esclarecimento ou apresentar alternativas condicionais.
 
 ## 6. Fontes de dados e APIs
 
@@ -893,7 +932,7 @@ As seguintes diretrizes deverão orientar o desenvolvimento:
 7. APIs oficiais sempre que forem adequadas.
 8. Extração da página como mecanismo complementar.
 9. Cálculos estatísticos realizados pelo código.
-10. IA utilizada para interpretação e investigação.
+10. IA utilizada para interpretar evidências e produzir recomendações de SEO e conteúdo.
 11. Agente com ferramentas e permissões controladas.
 12. Cache e controle de cotas.
 13. Backup manual e criptografado.
@@ -920,41 +959,41 @@ As seguintes escolhas não devem ser tratadas como decisões finais:
 - Validação por benchmark dos limites iniciais de cache já especificados na Seção 7.4; os testes podem reduzi-los.
 - Limites padrão de volume e retenção para comentários, transcrições e outros conteúdos textuais salvos.
 - Limites de consumo configuráveis.
-- Critérios estatísticos para identificar vídeos fora da curva.
+- Critérios estatísticos e grupos de referência para identificar vídeos fora da curva.
+- Parâmetros configuráveis de descoberta (idioma, região, período, nicho, formato e tamanho de canal).
+- Esquema estruturado de saída, avaliação e calibração das recomendações de IA.
 - Critérios de calibração das estimativas de CTR.
 - Escopo exato da primeira versão pública.
 - Viabilidade e condições de integração com Proton Drive.
 
 Esses pontos deverão ser validados antes de sua implementação definitiva.
 
-## 19. Benchmarking e funcionalidades adicionais identificadas
+## 19. Prioridades de produto consolidadas
 
-Foi realizada uma análise documental de projetos públicos relacionados à inteligência e análise de YouTube, incluindo TubeScope, YouTube Intel, OpenTube SEO, TubeIQ, Open-vidIQ e VidMetrics. Os recursos abaixo foram identificados em documentação pública dos respectivos projetos; não significa que tenham sido executados ou validados funcionalmente.
+As funcionalidades abaixo devem ser priorizadas conforme sua contribuição para o objetivo central, e não apenas pela facilidade de implementação.
 
-### 19.1. Alta prioridade
-- Monitoramento configurável de canais concorrentes.
-- Notificações de novos vídeos publicados por canais monitorados.
-- Identificação de canais emergentes e vídeos promissores (hidden gems).
-- Detecção de saturação de temas e lacunas de conteúdo.
-- Heatmap de dias e horários de publicação, calculado a partir dos dados coletados.
-- Comparação de desempenho entre Shorts e vídeos longos.
-- Exportação de resultados em CSV e JSON.
-- Relatório estatístico completo por canal, com distribuição, médias, medianas, frequência e outliers.
+### 19.1. Núcleo prioritário
+- Descoberta de vídeos por tema, palavra-chave, nicho e canal.
+- Identificação explicável de vídeos fora da curva e candidatos promissores.
+- Coleta e enriquecimento de dados dos vídeos e canais selecionados.
+- Comparação entre vídeos e grupos de referência.
+- Análise de SEO e oportunidades de conteúdo com IA.
+- Geração assistida de tags, títulos, descrições, conceitos de thumbnail, temas e roteiros.
+- Evidências, proveniência, confiança e limitações em todas as recomendações.
 
-### 19.2. Prioridade intermediária
-- Indicadores de desempenho em miniaturas e listagens, com métricas e critérios transparentes.
-- Dossiê exportável de canal em Markdown/JSON, com metadados, vídeos, estatísticas, links de miniaturas e transcrições opcionais.
-- Sugestões/autocomplete de termos de pesquisa, quando houver fonte adequada.
-- Comparação visual de miniaturas.
-- Análise de duração, frequência e consistência de publicação.
-- Benchmarking entre canais do mesmo nicho.
-- Score de momentum, com fórmula e componentes explicados.
+### 19.2. Recursos complementares de alto valor
+- Monitoramento configurável de canais concorrentes e notificações de novas publicações.
+- Detecção de canais emergentes, hidden gems e lacunas de conteúdo.
+- Comparação entre Shorts e vídeos longos, respeitando suas diferenças.
+- Relatórios estatísticos por canal, com distribuição, medianas, frequência e outliers.
+- Análise de comentários para descobrir dúvidas, interesses e ideias de conteúdo.
+- Exportação de pesquisas e relatórios em formatos abertos.
 
 ### 19.3. Posterior ou opcional
-- Geração assistida de títulos, descrições e tags.
-- Score heurístico de SEO com critérios transparentes.
+- Heatmaps de dias e horários, somente com amostra suficiente.
+- Score heurístico de SEO, com critérios transparentes e sem alegar equivalência ao algoritmo do YouTube.
 - Relatórios compartilháveis.
-- Estimativas de receita ou monetização somente como inferências claramente rotuladas, nunca como dados oficiais.
+- Estimativas de receita ou monetização somente como inferências claramente rotuladas.
 
 ### 19.4. Diferenciais a preservar
 - Agente de IA com planejamento de investigações, uso controlado de ferramentas e cruzamento de dados em várias etapas.
@@ -962,21 +1001,21 @@ Foi realizada uma análise documental de projetos públicos relacionados à inte
 - Banco local estruturado e histórico reutilizável.
 - Backup manual criptografado em nuvem e restauração segura.
 - Rastreabilidade da origem de cada dado: API, página, cálculo local ou estimativa de IA.
-- Transcrição integral em caixa de texto, com timestamps e botão de cópia, sem sincronização com a reprodução.
+- Processamento incremental, coleta sob demanda e baixo consumo de recursos.
+
+A lista de funcionalidades não substitui validação técnica: cada fonte, endpoint, permissão, custo e limite deverá ser comprovado antes de ser tratado como capacidade disponível.
 
 ## 20. Resultado esperado
 
-Ao final do desenvolvimento, a extensão deverá funcionar como uma plataforma de inteligência para YouTube integrada ao navegador.
+Ao final do desenvolvimento, o Sherlock Tube deverá funcionar como uma plataforma de inteligência e otimização de conteúdo para YouTube integrada ao navegador.
 
-O usuário poderá navegar pelo YouTube, consultar informações de vídeos e canais, acompanhar métricas, pesquisar concorrentes, analisar tendências, examinar legendas e comentários e utilizar IA para conduzir investigações complexas.
+O usuário poderá pesquisar nichos e assuntos, descobrir vídeos fora da curva, investigar canais concorrentes, coletar dados dos conteúdos selecionados e comparar seu desempenho com referências adequadas. Com base nesse conjunto de evidências, poderá solicitar análises de SEO e recomendações de tags, títulos, descrições, thumbnails, temas e roteiros.
 
-A aplicação deverá aproveitar o histórico que ela própria coleta, sem depender exclusivamente de informações instantâneas. Os dados permanecerão sob controle do usuário, com possibilidade de exportação, backup e restauração.
+A extensão deverá combinar coleta rastreável, cálculos determinísticos e IA para interpretação e criação. As respostas deverão explicar de onde vêm os dados, quais inferências foram feitas, o que não foi possível verificar e qual é o nível de confiança.
 
-A arquitetura deverá permitir que novos provedores de IA, fontes de dados e módulos sejam adicionados futuramente sem exigir uma reescrita completa.
+Os dados permanecerão sob controle do usuário, com persistência mediante confirmação, processamento incremental, limites de recursos e possibilidade de exportação, backup e restauração.
 
-**A proposta central é construir uma ferramenta de inteligência para YouTube, não apenas mais um painel de estatísticas.**
-
----
+**A proposta central é transformar descoberta e dados do YouTube em decisões melhores de SEO e conteúdo — não apenas exibir estatísticas ou armazenar vídeos.**
 
 ## Observação sobre o status deste documento
 
@@ -987,6 +1026,11 @@ Este arquivo registra a visão e a especificação do Sherlock Tube, incluindo d
 ## Decisões técnicas complementares após auditorias (28/12/2026)
 
 Esta seção resume decisões obrigatórias. A especificação detalhada e suas referências estão na Seção 21 da arquitetura técnica, que prevalece em caso de conflito.
+
+- O objetivo primário é otimização de SEO e estratégia de conteúdo; descoberta, coleta e armazenamento existem para alimentar análises e recomendações.
+- Descoberta de vídeos fora da curva é uma capacidade central, não limitada aos vídeos já abertos ou salvos pelo usuário.
+- Popularidade absoluta, desempenho fora da curva e aceleração/tendência são classificações distintas; velocidade exige observações temporais suficientes.
+- A IA deve gerar recomendações fundamentadas de tags, títulos, descrições, conceitos de thumbnail, temas e roteiros, separando fatos, cálculos, inferências e criação.
 
 - Chrome e Firefox exigem adaptadores próprios para painel lateral; validar ambos na Etapa 0.
 - A coleta parcial em segundo plano não depende de detectar se o painel está aberto. Ao montar, a UI solicita coleta completa.
