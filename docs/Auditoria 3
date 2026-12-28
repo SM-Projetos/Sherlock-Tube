@@ -1,0 +1,163 @@
+Li os dois documentos na branch. A revisão incorporou boa parte da auditoria anterior: cache único com limites, transação separada de job, `observedAt`/`savedAt`, quota com bucket próprio do `search.list`, OAuth como prova na Etapa 0, exportação antecipada, banco enxuto e sequência canônica única. Isso está melhor.
+
+Mas o centro do produto continua frágil. O documento especifica muito bem como **não perder dados** e muito mal como **descobrir um outlier de verdade e transformar isso em SEO útil**. É essa inversão que eu reprovo.
+
+## Achados críticos
+
+### 1. A descoberta tem viés estrutural contra o próprio objetivo
+
+**Gravidade: Crítica**
+
+O objetivo declarado é encontrar vídeos fora da curva “inclusive de canais pequenos ou pouco conhecidos”. A estratégia é `search.list` para descobrir IDs, depois enriquecer com `videos.list`/`channels.list`.
+
+O problema: `search.list` não é amostragem do YouTube. É ranking de busca. Ordenar por `viewCount` devolve os maiores, não os desproporcionais. Ordenar por relevância devolve quem já rankeia para o termo. Canal pequeno com vídeo desproporcional ao próprio tamanho tende a não aparecer em nenhuma das duas primeiras páginas, que é onde o orçamento de quota permite chegar.
+
+O documento reconhece que a busca “não representa todos os vídeos”, mas reconhecer viés não corrige viés. Não há estratégia complementar especificada: varredura de uploads de canais-semente, expansão por canais relacionados, amostragem por janela de publicação com `publishedAfter/Before` e ordenação por data, nem deduplicação entre consultas.
+
+**Correção:** descoberta precisa de pelo menos dois modos com papéis distintos:
+
+- **Busca por termo:** encontra concorrentes visíveis do nicho. Enviesada, assumir isso.
+- **Varredura de canais:** a partir de canais-semente e relacionados, listar uploads recentes via playlist de uploads e comparar cada vídeo com a mediana do próprio canal. É aqui que outlier de canal pequeno aparece.
+
+Sem o segundo modo, “descobrir canal pequeno fora da curva” é promessa sem mecanismo.
+
+### 2. Calcular outlier exige dados que o orçamento não modela
+
+**Gravidade: Crítica**
+
+Outlier relativo ao canal exige a distribuição dos outros vídeos do canal: mediana, percentis, faixa típica. Para cada candidato, isso significa: `channels.list` para achar a playlist de uploads, páginas de `playlistItems.list`, e `videos.list` em lotes de até 50 IDs para estatísticas.
+
+Faça a conta para uma investigação modesta: 4 páginas de busca = 200 candidatos, digamos 80 canais distintos. Mediana de cada canal com 50 vídeos recentes: 80 chamadas de `channels.list` em lote viram poucas, mas `playlistItems.list` é por canal, 80 chamadas, mais `videos.list` para 4.000 vídeos em lotes de 50 = 80 chamadas. Total na casa de 170 chamadas além das buscas, para **uma** investigação, antes de comentários.
+
+Em unidades de quota isso cabe nos 10.000/dia. Em tempo, latência, memória e complexidade de orquestração, não é trivial, e o documento não apresenta esse modelo de custo por investigação. A seção de quota lista custo por endpoint, mas não custo por caso de uso, que é o que o usuário confirma.
+
+E o gargalo real é outro: `search.list` tem bucket próprio de 100 chamadas/dia. Um agente que expande nicho em 10 termos, com 4 páginas cada, consome 40% do dia numa investigação. O documento não define orçamento de buscas por investigação nem o que acontece quando o agente quer “fazer novas consultas quando justificadas”.
+
+**Correção:** tabela de custo por operação de produto, não só por endpoint: “investigar nicho com N termos e M páginas”, “analisar canal com K vídeos”, “comparar 3 concorrentes”. Com teto configurável e degradação explícita: reduzir candidatos antes de reduzir qualidade da mediana.
+
+### 3. O critério de outlier continua sendo uma lista de intenções
+
+**Gravidade: Crítica**
+
+A seção 21.15 separa popularidade, desempenho relativo e momentum, e pede estatísticas robustas. Correto e insuficiente. Faltam as decisões que determinam se o número significa algo:
+
+- **Janela da mediana do canal:** últimos 10, 30, 50 vídeos? Canal que mudou de nicho contamina a base.
+- **Idade:** vídeo de 2 dias com 50 mil views e vídeo de 2 anos com 50 mil views são fenômenos opostos. Sem normalização por idade, ou comparação só dentro de faixa etária estreita, o score mistura os dois.
+- **Formato:** Shorts e vídeo longo não podem compartilhar mediana. O documento cita formato, mas não define como detecta Short de forma confiável pela API, que não entrega um campo “isShort” simples e estável.
+- **Amostra mínima:** quantos vídeos do canal para a mediana ser utilizável? Abaixo disso, “candidato promissor” vira lixeira conceitual.
+- **Múltiplas comparações:** varrer 4.000 vídeos e destacar os extremos garante extremos por acaso. Sem algum controle disso, a lista de outliers é parcialmente ruído estatístico com boa apresentação.
+- **Causas externas invisíveis:** tráfego pago, embed externo, menção em canal grande, vídeo antigo impulsionado por busca. Nada disso aparece nos dados públicos, e a IA vai inventar explicação editorial para fenômeno de distribuição.
+
+**Correção:** especificar a fórmula inicial completa, mesmo que provisória: por exemplo, razão entre views do vídeo e mediana dos últimos 30 vídeos do mesmo formato do canal, restrito a vídeos com mais de X dias, amostra mínima de Y, e percentil dentro do grupo do nicho como segundo eixo. Depois validar com conjunto real rotulado manualmente. “Validar antes de fixar pesos” sem fórmula candidata não é plano, é adiamento.
+
+### 4. Não existe fonte de demanda de busca, então “SEO” está superestimado
+
+**Gravidade: Crítica**
+
+O módulo de SEO promete palavras-chave, intenção de busca, lacunas e saturação. Mas nenhuma fonte definida entrega volume de busca, dificuldade ou demanda. A Data API não fornece isso. Autocomplete do YouTube é endpoint não documentado, que a própria arquitetura proíbe como dependência.  não tem API pública estável para isso.
+
+O que sobra é: termos observados em títulos/descrições/tags de concorrentes e inferência da IA. Isso é análise de oferta, não de demanda. Chamar de oportunidade de SEO sem demanda é o erro clássico das ferramentas ruins da categoria.
+
+Agrava: tags, que ocupam lugar central nas entregas, têm papel mínimo na descoberta segundo o próprio YouTube, úteis principalmente para grafias erradas comuns; título, thumbnail e descrição importam mais. O documento não registra isso em lugar nenhum. Um produto de SEO que prioriza tags sem essa ressalva está otimizando o sinal mais fraco.
+
+**Correção:** rebaixar tags a item menor com a ressalva oficial; renomear internamente “oportunidade” para hipótese baseada em oferta e desempenho relativo; e decidir se haverá alguma fonte de demanda, mesmo imperfeita e declarada como tal, ou se o produto assume que não mede demanda.
+
+### 5. Histórico manual mata monitoramento, tendência e aceleração
+
+**Gravidade: Crítica**
+
+O histórico só cresce em salvamento confirmado. Ao mesmo tempo a interface tem botões de **Tendências** e **Monitoramento**, e o overview promete acompanhar canais e identificar novas publicações.
+
+Essas coisas não coexistem. Aceleração exige medições repetidas em cadência conhecida. Se o ponto só nasce quando o usuário clica Salvar, a série temporal é irregular, esparsa e enviesada pelo interesse do usuário. Vídeo que ele salva de novo é justamente o que chamou atenção.
+
+**Correção estrutural:** criar o conceito de **acompanhamento autorizado**: o usuário marca canais/vídeos para monitoramento, e aí sim a extensão pode, em intervalos configurados e com orçamento de quota, atualizar métricas dessas entidades específicas. Isso muda a regra “API só por ação explícita” para “API por ação explícita ou por autorização prévia delimitada”, que é uma decisão de produto que precisa ser tomada e documentada, não contornada. Sem isso, remover Tendências/Monitoramento da interface e rebaixar aceleração a recurso ocasional.
+
+### 6. Transcrição continua contraditória entre os documentos
+
+**Gravidade: Alta**
+
+A arquitetura, corretamente, diz que `captions.download` exige permissão para editar as legendas e não é solução geral para terceiros. Mas o overview ainda especifica módulo que obtém a “transcrição completa”, com botão de copiar, fluxo automático ao abrir vídeo, e a grade de botões inclui **Transcrição** como módulo principal.
+
+O overview prevalece em caso de conflito, segundo ele mesmo. Ou seja, pela regra de precedência, a promessa inviável vence a correção técnica.
+
+**Correção:** reescrever a seção 4.9 do overview para refletir a matriz de disponibilidade da arquitetura, ou assumir explicitamente o uso de fonte não oficial com risco declarado. O que não pode é os dois textos coexistirem.
+
+### 7. Conformidade com políticas da API do YouTube não foi tratada
+
+**Gravidade: Alta**
+
+Guardar dados da Data API localmente por tempo indeterminado, construir histórico próprio e alimentar IA com comentários e descrições levanta obrigações das políticas de desenvolvedor do YouTube: atualização/exclusão de dados armazenados, limites de uso de dados de usuários, e restrições sobre uso para treinar modelos, entre outras. Os documentos falam de privacidade do usuário da extensão, mas não de conformidade com os termos da plataforma da qual os dados vêm.
+
+Isso não é detalhe jurídico menor: é o tipo de coisa que derruba quota, revoga chave e impede publicação.
+
+**Correção:** seção específica de conformidade, revisada contra a documentação oficial vigente, cobrindo retenção, refresco, exclusão, exibição de atribuição quando exigida e o que pode ser enviado a provedores de IA.
+
+### 8. Pipeline de IA sem avaliação, sem esquema e sem custo real
+
+**Gravidade: Alta**
+
+O contrato de saída pede evidências, confiança e separação entre fato e inferência. Bom. Faltam:
+
+- **Esquema estruturado** da resposta e validação de que cada evidência citada corresponde a um ID real do contexto. Sem isso, “citar evidência” vira texto plausível com referência inventada.
+- **Conjunto de avaliação:** casos reais de nicho com saída esperada revisada por humano, para saber se recomendação de título/tema é boa ou só fluente. Sem eval, trocar de modelo é aposta.
+- **Thumbnail:** analisar miniatura exige modelo com visão e envio de imagens. O documento fala em briefing, mas o analisador de títulos e miniaturas promete avaliar coerência título/miniatura. Isso pressupõe visão computacional que não está na arquitetura de provedores.
+- **Custo por investigação:** contexto com dezenas de vídeos, comentários e transcrições estoura token e bolso. “Contexto mínimo” não é número. Falta orçamento em tokens por modo e estratégia de sumarização determinística antes da IA.
+- **Injeção de prompt:** comentários e descrições são entrada hostil. O documento manda tratar como não confiável, mas o agente tem ferramentas que chamam API e consomem quota. Falta a regra dura: conteúdo externo nunca dispara ferramenta; só o plano aprovado pelo usuário dispara.
+
+### 9. Cache de 32 MiB no service worker é número sem base e com custo escondido
+
+**Gravidade: Média**
+
+32 MiB de objetos JavaScript ocupam bem mais que 32 MiB de RAM, e cada acesso do painel copia payload por mensageria. TTL de 5 minutos é curto para uma investigação que o usuário pausa para ler. E no  o processo de fundo não é service worker MV3 idêntico ao Chrome, então “memória no background” tem ciclo de vida diferente nos dois alvos.
+
+O documento chama os limites de guardrails a validar por benchmark, o que é honesto. Mas 200 itens com até 2 MiB cada é incompatível com o teto total e sugere que ninguém simulou o conjunto real: resultado de busca enriquecido, canal com 50 vídeos, comentários.
+
+**Correção:** definir o cache por tipo de dado, com limites separados, e medir com payloads reais da API antes de fixar número. Considerar que dado de investigação em andamento pertence ao painel, não ao background.
+
+### 10. Permissões e provedores “compatíveis com OpenAI” abrem superfície demais
+
+**Gravidade: Média/Alta**
+
+Endpoint customizável de IA significa permissão de host para domínios arbitrários ou pedido dinâmico de permissão. Isso precisa estar especificado, porque afeta revisão nas lojas e confiança do usuário. O mesmo vale para content script em todas as páginas do YouTube coletando em segundo plano com painel fechado: é a permissão mais sensível do produto e o benefício, dado que nada persiste, continua não demonstrado.
+
+Some-se o resíduo do overview: múltiplas chaves, fallback entre provedores, modelos por tarefa, enquanto a arquitetura manda começar com um provedor. E a lista de 17 módulos continua lá. A revisão corrigiu a arquitetura e deixou o overview inchado; como o overview prevalece, o inchaço é requisito.
+
+### 11. Documentação com “seção canônica que substitui o resto” é dívida
+
+**Gravidade: Média**
+
+A arquitetura pula da seção 17 para a 21, e a 21 “substitui descrições anteriores conflitantes”. Isso funciona numa revisão, não como documento vivo. Daqui a três meses ninguém sabe se a seção 7 vale ou foi substituída pela 21.4.
+
+**Correção:** incorporar as decisões no corpo do documento e apagar o texto substituído. Documento de arquitetura com camada de remendos canônicos é onde contradição se esconde, como já aconteceu com a transcrição.
+
+## O que está comprovadamente viável, hipótese e requisito
+
+**Viável com fonte oficial:** buscar IDs por termo, enriquecer vídeos/canais em lote, listar uploads de canal, comentários via API, métricas públicas atuais, Analytics do próprio canal com OAuth, histórico local a partir das próprias medições.
+
+**Hipótese não validada:** que outlier relativo detectado assim prevê oportunidade replicável; que recomendação de título/tema da IA melhora desempenho; que estimativa de potencial de CTR sem impressões tem valor além de checklist qualitativo; que usuário fornecerá a própria chave de API e de IA e manterá o hábito de salvar.
+
+**Requisito definido mas sem mecanismo:** descobrir canal pequeno fora da curva, medir lacuna/saturação de nicho, monitorar e detectar aceleração, transcrição completa de terceiros.
+
+## Arquitetura significativamente melhor?
+
+Não trocar a stack. Trocar o centro de gravidade:
+
+1. **Watchlist autorizada com snapshots agendados** como fonte do histórico, em vez de salvamento manual.
+2. **Descoberta por canais-semente e uploads**, com busca por termo como entrada secundária.
+3. **Score de outlier com fórmula explícita e validada** antes do agente de IA existir.
+4. **IA por último e com eval**, recebendo tabela de evidências já calculada, nunca decidindo o que coletar sem teto de quota aprovado.
+5. **Um provedor, uma chave, sem fallback** até o fluxo provar valor.
+
+Isso é menor que o desenho atual e ataca o objetivo. O desenho atual constrói infraestrutura de acervo para um produto cujo valor é decisão editorial.
+
+## Parecer final
+
+**Exige mudanças estruturais no núcleo, embora a base possa começar.**
+
+Etapa 0 e o fluxo vertical de coleta/painel podem iniciar: são protótipo e vão gerar evidência. Mas eu não aprovaria a arquitetura como pronta para implementar o produto inteiro. Antes da Etapa 3, três decisões estruturais precisam estar resolvidas e documentadas sem contradição entre overview e arquitetura:
+
+1. mecanismo real de descoberta de canal pequeno, com custo por investigação;
+2. fórmula inicial de outlier e plano de validação com dados reais;
+3. monitoramento autorizado com snapshots, ou remoção honesta de tendência/aceleração/monitoramento.
+
+E duas correções documentais imediatas: transcrição no overview e papel mínimo das tags. Sem isso, o projeto corre o risco de entregar uma extensão tecnicamente cuidadosa que descobre os vídeos que todo mundo já viu e recomenda tags que o YouTube quase ignora.
