@@ -27,8 +27,8 @@ As regras abaixo são requisitos, não sugestões de implementação:
 - Não fazer scraping de aplicações do YouTube/Google, nem usar endpoints internos não documentados ou dados raspados por terceiros.
 - Consultas à Data API dependem de ação explícita ou autorização prévia delimitada; Analytics exige OAuth e autorização do proprietário.
 - Dados obtidos por API obedecem às regras de agregação, derivação, retenção, atualização, exibição e exclusão da política vigente. Confirmação de salvamento não substitui essas permissões.
-- A atualização da coleta temporária é inteligente: reutiliza dados recentes da sessão e reprocessa quando estiverem vencidos ou incompletos.
-- A YouTube Data API v3 só pode ser chamada após uma ação explícita do usuário que solicite uma operação dependente da API.
+- Resultados de fontes oficiais podem ser reutilizados somente dentro do prazo permitido e com classificação/proveniência preservadas.
+- A YouTube Data API v3 só pode ser chamada após ação explícita ou autorização prévia específica e revogável, como uma watchlist delimitada.
 - A YouTube Analytics API exige OAuth, autorização do proprietário do canal e solicitação explícita.
 - Consultar uma API não significa salvar os resultados. A persistência exige confirmação na janela **Salvar**.
 - A janela **Salvar** permite escolher entidades e categorias: vídeo, canal, canal e vídeos relacionados, vídeos selecionados e, conforme o contexto, resultados de pesquisa ou playlist. Comentários, transcrições e análises são categorias opcionais.
@@ -87,7 +87,7 @@ A aplicação deve ser dividida em camadas com contratos explícitos:
                │                               │
 ┌──────────────▼──────────────┐  ┌─────────────▼──────────────┐
 │ Adaptadores de coleta       │  │ Adaptadores de serviços    │
-│ DOM e conteúdo exposto      │  │ YouTube Data API v3        │
+│ Contexto URL/ID             │  │ YouTube Data API v3        │
 │ Busca e navegação           │  │ YouTube Analytics API      │
 └──────────────┬──────────────┘  └─────────────┬──────────────┘
                │                               │
@@ -107,7 +107,7 @@ A aplicação deve ser dividida em camadas com contratos explícitos:
 ### 4.1. Fronteiras de execução
 
 - **Painel (UI):** renderiza dados, recebe comandos do usuário e mostra estados de carregamento, erro e confirmação.
-- **Content scripts:** identificam o contexto da página e extraem somente informações públicas efetivamente expostas ao navegador.
+- **Content scripts:** quando necessários, identificam URL/rota/ID; não extraem conteúdo, métricas ou estado interno das aplicações do YouTube.
 - **Background/service worker:** coordena eventos, mensagens, navegação, permissões e tarefas que não dependem da UI. Em Manifest V3, deve ser tratado como processo sujeito a suspensão e reinicialização; não manter estado essencial apenas em memória.
 - **Camada de domínio:** normaliza entidades e métricas, valida dados e aplica regras de salvamento.
 - **Adaptadores de API:** executam somente operações autorizadas pelo caso de uso acionado pelo usuário.
@@ -383,13 +383,14 @@ Conteúdo externo é dado não confiável. Nunca pode iniciar chamadas, escolher
 - detecção de navegação SPA;
 - coleta parcial com painel fechado;
 - coleta completa com painel aberto;
-- API não é chamada sem ação explícita;
-- consulta de API não grava dados automaticamente;
+- API não é chamada sem ação explícita ou autorização prévia específica e revogável;
+- consulta de API não grava dados automaticamente e respeita retenção, agregação e exclusão;
 - cancelar a janela Salvar não modifica o banco;
 - confirmar salvamento persiste somente entidades/categorias selecionadas;
 - salvar novamente substitui dados atuais e preserva/adiciona histórico;
 - erro durante salvamento não deixa entidades parcialmente atualizadas sem indicação;
-- cache temporário não aparece como registro permanente nem em backup.
+- cache temporário não aparece como registro permanente nem em backup;
+- nenhuma coleta DOM/scraping das aplicações do YouTube ocorre;
 
 ### 13.3. Testes multiplataforma
 
@@ -454,6 +455,9 @@ Estas questões não devem ser resolvidas silenciosamente durante a implementaç
 - [Firefox — Sidebar API](https://developer.mozilla.org/docs/Mozilla/Add-ons/WebExtensions/API/sidebarAction)
 - [YouTube Data API v3](https://developers.google.com/youtube/v3/docs)
 - [YouTube Analytics API](https://developers.google.com/youtube/analytics)
+- [YouTube API Services Developer Policies](https://developers.google.com/youtube/terms/developer-policies/)
+- [YouTube API Services Terms of Service](https://developers.google.com/youtube/terms/api-services-terms-of-service)
+- [YouTube Help — tags](https://support.google.com/youtube/answer/146402)
 
 ---
 
@@ -469,28 +473,26 @@ A Etapa 0 deve provar, em builds instaláveis separadas, abertura, fechamento, c
 
 Referências: [Chrome Side Panel API](https://developer.chrome.com/docs/extensions/reference/api/sidePanel) e [MDN sidebarAction](https://developer.mozilla.org/docs/Mozilla/Add-ons/WebExtensions/API/sidebarAction).
 
+
 ### 18.2. Cache temporário: mecanismo, limites e descarte
 
-O único mecanismo lógico de cache é `NavigationCache`, serviço em memória no background/service worker. Não usar `storage.session`, IndexedDB ou qualquer segundo repositório para cache.
+O cache é efêmero e subordinado à política de retenção da fonte. Não fixar teto global ou TTL uniforme sem benchmark com payloads reais. Definir limites separados por tipo de dado (metadados, resultados de pesquisa, estado de job e materiais locais), tamanho máximo por item, teto total, expiração e descarte.
 
-Limites iniciais: **32 MiB** no total, **2 MiB** por item, **200 itens** e TTL de **5 minutos**. O serviço registra chave, origem, instante de coleta, campos presentes e expiração; remove expirados primeiro e aplica LRU ao atingir limites. Itens acima dos limites são rejeitados sem truncamento silencioso.
+Resultados de investigação em andamento devem permanecer preferencialmente no contexto da tarefa/UI; o background coordena e não mantém estado essencial. Se houver serviço compartilhado, usar um único serviço lógico e documentar seu ciclo de vida. Não usar IndexedDB como segundo cache. A suspensão/reinicialização do service worker pode descartar dados temporários, mas não substitui a exclusão exigida pela política da fonte.
 
-Quando o service worker é suspenso ou reiniciado, o cache desaparece. Essa perda é intencional: a extensão refaz a coleta sob demanda. O cache nunca contém estado essencial, histórico ou dados salvos. Os limites são guardrails internos; benchmarks podem reduzi-los, e qualquer aumento exige medição de memória e testes em Chrome e Firefox.
+O benchmark deve medir tamanho real serializado, custo de cópia por mensageria, memória efetiva, latência, payloads máximos e comportamento nos dois navegadores. Só então fixar limites numéricos.
+
 
 ### 18.3. Estado do painel e fonte da verdade
 
-Não criar um estado global persistente de “painel aberto” como requisito para a coleta. A coleta parcial em segundo plano deve funcionar independentemente da visibilidade do painel; quando a interface é montada, ela solicita explicitamente a coleta completa do contexto atual.
+Não criar estado global persistente de “painel aberto” como requisito de coleta. A UI solicita consultas ao montar somente quando a ação e a fonte forem permitidas; abrir o painel, por si só, não consulta a Data API nem extrai dados do site.
 
 Responsabilidades:
-- **React:** fonte da verdade para estado transitório da interface (aba selecionada, expansão de cards, filtros, diálogos e estados locais de carregamento).
-- **IndexedDB/Dexie:** fonte da verdade para dados salvos e preferências duráveis. A UI observa esses dados e atualiza sua apresentação a partir do banco.
-- **Background/service worker:** orquestra eventos e tarefas; não é fonte de verdade para dados ou estado que precisem sobreviver à suspensão.
-- **Jobs persistidos:** fonte de verdade apenas para tarefas que precisem ser retomadas após suspensão/reinício.
-- **Adaptador de painel do navegador:** controla abertura/configuração e, quando a API oferecer, consulta ou recebe eventos de visibilidade. Esse sinal serve apenas como otimização; nunca como pré-condição de coleta, persistência ou consistência.
-
-No Chrome, `sidePanel.onOpened` e `onClosed` dependem da versão da API (documentadas a partir do Chrome 141 e 142, respectivamente). No Firefox, `sidebarAction.isOpen()` permite consultar a visibilidade. Esses sinais podem otimizar a experiência, mas não controlam a coleta. Não criar heartbeat/lease próprio. Após reinício do service worker, a UI solicita novamente o contexto; o cache é perdido e reconstruído sob demanda.
-
-Referências: [Chrome Side Panel API — Events](https://developer.chrome.com/docs/extensions/reference/api/sidePanel#events) e [MDN sidebarAction.isOpen](https://developer.mozilla.org/docs/Mozilla/Add-ons/WebExtensions/API/sidebarAction/isOpen).
+- **React:** estado transitório da interface.
+- **IndexedDB/Dexie:** dados locais persistidos, sujeitos a classificação e retenção.
+- **Background/service worker:** coordena eventos, mensagens e jobs; não é fonte de verdade para estado que precise sobreviver à suspensão.
+- **Jobs persistidos:** retomada de tarefas autorizadas após suspensão/reinício.
+- **Content scripts:** identificação limitada de URL/rota/ID; não coleta conteúdo das aplicações do YouTube.
 
 ### 18.4. Salvamento transacional, jobs e mensageria
 
@@ -511,9 +513,9 @@ Distinguir rigorosamente:
 - `source`: origem do campo;
 - `rawValue`, `normalizedValue`, `unit` e `precision`: representação original e normalização, sem precisão inventada.
 
-Para métricas extraídas do DOM, registrar o texto bruto exibido, idioma/localidade quando relevante, unidade, regra de conversão, timestamp de leitura e precisão observável. Valores abreviados/arredondados devem ser marcados como aproximados; nunca inferir dígitos ocultos. Ausência não é zero. Se não houver timestamp confiável, não posicionar o valor como ponto temporal exato: guardar como métrica atual sem timestamp ou marcar explicitamente a incerteza.
+Para métricas de fontes permitidas, registrar a representação bruta retornada, unidade, regra de normalização, timestamp de observação e precisão fornecida. Valores abreviados/arredondados devem ser marcados como aproximados; nunca inferir dígitos ocultos. Ausência não é zero. Se não houver timestamp confiável, não posicionar o valor como ponto temporal exato.
 
-Criar ponto histórico somente para entidade com métrica válida em salvamento confirmado. Deduplicar apenas reexecuções da mesma operação; não fundir confirmações legítimas distintas. Métricas de IA ficam fora do histórico de métricas observadas e devem ser armazenadas, se selecionadas, como estimativas separadas.
+Criar ponto histórico somente quando fonte, autorização e retenção permitirem. Deduplicar reexecuções da mesma operação; não fundir confirmações legítimas distintas. Não criar pontos para dados expirados ou cuja retenção esteja proibida. Métricas de IA ficam separadas e são estimativas, nunca API Data.
 
 ### 18.6. Comentários e transcrições: disponibilidade real
 
