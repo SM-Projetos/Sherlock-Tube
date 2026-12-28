@@ -607,6 +607,53 @@ Exportações JSON/CSV e backups, inclusive criptografados, **excluem por padrã
 
 
 
+### 21.12. Sequência canônica de implementação
+
+Esta é a única sequência de implementação válida nos documentos do projeto:
+
+**Etapa 0 — Compatibilidade e riscos críticos**
+- Builds instaláveis Chrome/Firefox, painéis e adaptadores.
+- Mensageria, navegação SPA e recuperação após suspensão.
+- IndexedDB mínimo e cache efêmero com limites.
+- Prova de conceito OAuth por navegador, sem Analytics completo.
+
+**Etapa 1 — Coleta pública mínima e painel vertical**
+- Detectar vídeo/canal e contextos prioritários.
+- Coletar campos públicos disponíveis e exibir proveniência/indisponibilidade.
+- Manter coleta temporária; coleta parcial não depende do estado do painel.
+
+**Etapa 2 — Banco, primeiro salvamento e exportação local**
+- Janela de seleção e confirmação; deduplicação e atualização de entidades.
+- Histórico com proveniência, precisão e timestamps.
+- Jobs em lotes somente para operações volumosas.
+- Exportação JSON local obrigatória junto ao primeiro fluxo de salvamento, com schema versionado.
+- Importação JSON com validação, pré-visualização do impacto e confirmação; nunca sobrescrever sem confirmação.
+
+**Etapa 3 — Painel contextual completo**
+- Ferramentas, configurações, pesquisa, playlists, Shorts e seleção ampliada.
+- Comentários e transcrições apenas conforme fontes, permissões e limites validados.
+
+**Etapa 4 — YouTube Data API v3**
+- Chave configurada pelo usuário; consultas explícitas.
+- Orçamento por endpoint, preferência por IDs conhecidos, paginação, estimativas e alertas.
+
+**Etapa 5 — Análises e agente IA**
+- Cálculos determinísticos no código; interpretação e planejamento pela IA.
+- Um provedor inicial, com contratos extensíveis e controle de dados enviados.
+
+**Etapa 6 — YouTube Analytics OAuth**
+- Implementar somente após aprovação da prova de conceito, redirects, escopos e políticas.
+- Consultas privadas apenas ao canal autorizado e mediante ação explícita.
+
+**Etapa 7 — Backup e restauração**
+- Backup criptografado, provedores de nuvem, integridade e retenção.
+- Segredos excluídos; reconexão/reinserção após restauração.
+
+**Etapa 8 — Estabilização e distribuição**
+- Matriz de compatibilidade, testes, acessibilidade, documentação, privacidade e publicação.
+
+Não antecipar subsistemas sem caso de uso. Mudanças de ordem exigem justificativa técnica registrada e não podem eliminar requisitos aprovados.
+
 ### 21.13. Critérios de aceite da arquitetura
 
 A arquitetura somente será considerada validada com evidência reproduzível de:
