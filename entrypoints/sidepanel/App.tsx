@@ -52,6 +52,7 @@ export default function App() {
   const [notes, setNotes] = useState('');
   const [importedMaterials, setImportedMaterials] = useState<ImportedMaterial[]>([]);
   const [materialStatus, setMaterialStatus] = useState('Nenhum arquivo importado.');
+  const [previewMaterialId, setPreviewMaterialId] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const contextDescription = useMemo(
@@ -156,12 +157,14 @@ export default function App() {
 
   function removeMaterial(id: string) {
     setImportedMaterials((current) => current.filter((material) => material.id !== id));
+    setPreviewMaterialId((current) => current === id ? null : current);
     setMaterialStatus('Arquivo removido da sessão.');
   }
 
   function clearMaterials() {
     setNotes('');
     setImportedMaterials([]);
+    setPreviewMaterialId(null);
     setMaterialStatus('Materiais removidos da sessão.');
   }
 
@@ -265,15 +268,32 @@ export default function App() {
                 <div className="material-info">
                   <strong>{material.name}</strong>
                   <span>{formatBytes(material.size)} · {material.content.length.toLocaleString('pt-BR')} caracteres</span>
+                  <span>Importado em {new Date(material.importedAt).toLocaleString('pt-BR')}</span>
                 </div>
-                <button
-                  className="remove-material"
+                <div className="material-actions">
+                  <button
+                    className="preview-material"
+                    type="button"
+                    onClick={() => setPreviewMaterialId((current) => current === material.id ? null : material.id)}
+                    aria-expanded={previewMaterialId === material.id}
+                  >
+                    {previewMaterialId === material.id ? 'Fechar' : 'Visualizar'}
+                  </button>
+                  <button
+                    className="remove-material"
                   type="button"
                   onClick={() => removeMaterial(material.id)}
                   aria-label={`Remover ${material.name}`}
                 >
                   Remover
-                </button>
+                  </button>
+                </div>
+                {previewMaterialId === material.id && (
+                  <pre className="material-preview">{material.content.slice(0, 20000)}</pre>
+                )}
+                {previewMaterialId === material.id && material.content.length > 20000 && (
+                  <p className="preview-note">Pré-visualização limitada aos primeiros 20.000 caracteres.</p>
+                )}
               </li>
             ))}
           </ul>
