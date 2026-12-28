@@ -7,5 +7,8 @@ export default defineConfig({
     description:
       'Pesquisa, contexto e otimização editorial para criadores de conteúdo no YouTube.',
     permissions: ['tabs'],
+    action: {
+      default_title: 'Abrir Sherlock Tube',
+    },
   },
 });
