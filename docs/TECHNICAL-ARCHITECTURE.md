@@ -342,7 +342,7 @@ Outras medidas:
 - processar listas em lotes e exibir progresso;
 - permitir cancelamento seguro antes do commit final.
 
-Os limites máximos de armazenamento, retenção e tamanho de cache ainda precisam ser definidos após testes com conjuntos reais de dados.
+Os limites de armazenamento persistente e as políticas de retenção do acervo ainda precisam ser definidos após testes com conjuntos reais. Os limites iniciais do cache estão especificados na Seção 21.2 e deverão ser validados por benchmark; o benchmark pode reduzi-los, não deixá-los indefinidos.
 
 ## 10. Segurança e privacidade
 
@@ -445,7 +445,7 @@ Estas questões não devem ser resolvidas silenciosamente durante a implementaç
 
 1. Versões mínimas de Chrome e Firefox suportadas.
 2. Resultado do protótipo WXT e estratégia final de painel lateral em cada navegador.
-3. TTL inicial e tamanho máximo do cache temporário, definidos por benchmark.
+3. Benchmark dos limites iniciais do cache definidos na Seção 21.2, com possibilidade de redução se os testes indicarem pressão de memória ou quotas menores no navegador-alvo.
 4. Limite de vídeos relacionados e paginação padrão ao salvar canais grandes.
 5. Limites de tamanho e retenção para comentários e transcrições.
 6. Estratégia concreta para proteção de chaves de provedores e tokens OAuth.
