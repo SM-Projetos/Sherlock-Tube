@@ -1,0 +1,152 @@
+:root {
+  color-scheme: dark;
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  background: #0b0d12;
+  color: #edf0f6;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  font-weight: 400;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  min-width: 320px;
+  background:
+    radial-gradient(circle at 92% 0%, rgba(74, 91, 190, 0.18), transparent 28rem),
+    #0b0d12;
+}
+
+button, input, textarea { font: inherit; }
+
+.app-shell {
+  width: min(100%, 760px);
+  margin: 0 auto;
+  padding: 22px 18px 18px;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-bottom: 22px;
+  border-bottom: 1px solid #242936;
+}
+
+.brand-mark {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border: 1px solid #5268d8;
+  border-radius: 13px;
+  background: linear-gradient(145deg, #293a91, #171d3c);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: .04em;
+}
+
+h1, h2, p { margin-top: 0; }
+h1 { margin-bottom: 0; font-size: 18px; letter-spacing: -.03em; }
+h2 { margin-bottom: 8px; font-size: 15px; letter-spacing: -.02em; }
+.eyebrow { margin-bottom: 5px; color: #8994b4; font-size: 9px; font-weight: 800; letter-spacing: .13em; }
+.phase-tag, .subtle-tag, .coming-soon {
+  margin-left: auto;
+  padding: 6px 8px;
+  border: 1px solid #30384d;
+  border-radius: 999px;
+  color: #aeb9e8;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: .06em;
+  white-space: nowrap;
+}
+
+.intro { padding: 22px 2px 18px; }
+.intro h2 { font-size: 21px; }
+.intro p, .panel-card > p:not(.eyebrow) {
+  max-width: 58ch;
+  margin-bottom: 0;
+  color: #9ba3b5;
+  font-size: 12px;
+  line-height: 1.65;
+}
+
+.panel-card {
+  margin-bottom: 14px;
+  padding: 16px;
+  border: 1px solid #272e3d;
+  border-radius: 15px;
+  background: rgba(19, 23, 33, .92);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, .12);
+}
+
+.section-heading { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 15px; }
+.section-heading > div { flex: 1; }
+.section-heading h2 { margin-bottom: 0; }
+.status-dot { width: 8px; height: 8px; margin-top: 7px; border-radius: 50%; background: #70c9a0; box-shadow: 0 0 12px rgba(112, 201, 160, .5); }
+
+label { display: block; margin-bottom: 7px; color: #c2c9d8; font-size: 11px; font-weight: 650; }
+.url-row { display: flex; gap: 8px; }
+input, textarea {
+  width: 100%;
+  border: 1px solid #353d4e;
+  border-radius: 9px;
+  outline: none;
+  background: #0e121b;
+  color: #edf0f6;
+  font-size: 11px;
+}
+input { min-width: 0; padding: 11px 10px; }
+textarea { resize: vertical; min-height: 112px; padding: 11px; line-height: 1.6; }
+input:focus, textarea:focus { border-color: #7184ee; box-shadow: 0 0 0 2px rgba(113, 132, 238, .14); }
+input::placeholder, textarea::placeholder { color: #626b7e; }
+
+button {
+  border: 1px solid #6175e2;
+  border-radius: 9px;
+  padding: 0 12px;
+  background: #465bc1;
+  color: white;
+  cursor: pointer;
+  font-size: 10px;
+  font-weight: 750;
+  white-space: nowrap;
+}
+button:hover { background: #5369d4; }
+.secondary-button {
+  margin-top: 9px;
+  padding: 8px 10px;
+  border-color: #333b4d;
+  background: #171d2a;
+  color: #c3cbea;
+}
+.secondary-button:hover { background: #20283a; }
+
+.context-result {
+  display: grid;
+  gap: 6px;
+  margin-top: 14px;
+  padding: 12px;
+  border: 1px solid #29334a;
+  border-radius: 10px;
+  background: #101726;
+}
+.result-label { color: #8998c9; font-size: 8px; font-weight: 800; letter-spacing: .12em; }
+.context-result strong { font-size: 12px; }
+.context-result p, .helper-text { margin: 0; color: #8f9aae; font-size: 10px; line-height: 1.55; }
+.helper-text { margin-top: 8px; }
+
+.ai-card { border-color: #343b58; background: linear-gradient(135deg, #171d30, #121722); }
+.ai-card h2 { margin-bottom: 7px; }
+.coming-soon { display: inline-block; margin: 13px 0 0; margin-left: 0; border-color: #51482e; color: #d7bd79; }
+.app-footer { display: flex; justify-content: space-between; gap: 12px; padding: 7px 2px 0; color: #657086; font-size: 9px; }
+
+@media (max-width: 380px) {
+  .app-shell { padding-inline: 12px; }
+  .url-row { flex-direction: column; }
+  .url-row button { min-height: 36px; }
+  .app-footer { flex-direction: column; gap: 4px; }
+}

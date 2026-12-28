@@ -1,0 +1,11 @@
+import { defineConfig } from 'wxt';
+
+export default defineConfig({
+  modules: ['@wxt-dev/module-react'],
+  manifest: {
+    name: 'Sherlock Tube',
+    description:
+      'Pesquisa, contexto e otimização editorial para criadores de conteúdo no YouTube.',
+    permissions: ['tabs'],
+  },
+});
