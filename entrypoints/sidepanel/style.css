@@ -186,9 +186,9 @@ button:hover { background: #5369d4; }
   list-style: none;
 }
 .material-list li {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  justify-content: space-between;
   gap: 10px;
   padding: 9px 10px;
   border: 1px solid #2d3545;
@@ -227,4 +227,40 @@ button:hover { background: #5369d4; }
 @media (max-width: 380px) {
   .file-import-row { align-items: stretch; flex-direction: column; }
   .file-import-row button { min-height: 36px; }
+}
+
+
+.material-actions { display: flex; align-items: center; gap: 6px; }
+.preview-material {
+  min-height: 28px;
+  padding: 0 8px;
+  border-color: #35445d;
+  background: #172438;
+  color: #b9c9e6;
+  font-size: 9px;
+}
+.preview-material:hover { background: #21344e; }
+.material-preview {
+  grid-column: 1 / -1;
+  max-height: 240px;
+  margin: 0;
+  padding: 10px;
+  overflow: auto;
+  border: 1px solid #30394b;
+  border-radius: 8px;
+  background: #090e16;
+  color: #c4cede;
+  font: 10px/1.6 ui-monospace, SFMono-Regular, Consolas, monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.preview-note {
+  grid-column: 1 / -1;
+  margin: -4px 0 0;
+  color: #8490a7;
+  font-size: 9px;
+}
+@media (max-width: 380px) {
+  .material-list li { grid-template-columns: minmax(0, 1fr); }
+  .material-actions { justify-content: flex-end; }
 }
