@@ -1,29 +1,30 @@
 import { browser } from 'wxt/browser';
 
-type SidebarApi = {
-  toggle: () => Promise<void>;
+type ClickEvent = {
+  addListener: (listener: (tab: { id?: number }) => void | Promise<void>) => void;
 };
 
 type ExtensionBrowserApi = {
   action?: {
-    onClicked: {
-      addListener: (listener: (tab: { id?: number }) => void) => void;
-    };
+    onClicked: ClickEvent;
   };
-  browser_action?: {
-    onClicked: {
-      addListener: (listener: (tab: { id?: number }) => void) => void;
-    };
+  browserAction?: {
+    onClicked: ClickEvent;
   };
   sidePanel?: {
     open: (options: { tabId: number }) => Promise<void>;
   };
-  sidebarAction?: SidebarApi;
+  sidebarAction?: {
+    toggle: () => Promise<void>;
+  };
 };
 
 export default defineBackground(() => {
   const extensionApi = browser as unknown as ExtensionBrowserApi;
-  const action = extensionApi.action ?? extensionApi.browser_action;
+
+  // Firefox builds use Manifest V2 and expose browser.browserAction.
+  // Chromium builds use Manifest V3 and expose browser.action.
+  const action = extensionApi.action ?? extensionApi.browserAction;
 
   action?.onClicked.addListener(async (tab) => {
     if (import.meta.env.FIREFOX) {
