@@ -1,0 +1,192 @@
+Você tem razão: o repositório está público. Consegui ler `TECHNICAL-ARCHITECTURE.md` e `PROJECT-OVERVIEW.md`. O `README.md`, porém, contém praticamente só o título “Sherlock Tube”.
+
+Refazendo a auditoria sobre os documentos reais: a arquitetura é melhor do que a média, principalmente porque reconhece suspensão do background, separação entre coleta e persistência, proveniência e necessidade de protótipo multiplataforma. O problema é que vários trechos usam palavras corretas, “transacional”, “cache de sessão”, “compatibilidade”, “quota”, sem fechar o mecanismo. É aí que o projeto vai quebrar.
+
+## Problemas encontrados
+
+### 1. “Coleta parcial com painel fechado” não está arquitetada
+
+**Gravidade: Alta**
+
+O documento exige coleta leve em segundo plano e coleta completa com painel aberto, mas não define como o sistema sabe, de forma confiável e equivalente, que o painel está aberto no Chrome e no .
+
+Chrome tem eventos de abertura/fechamento do Side Panel. Firefox Sidebar não oferece equivalência completa. Uma porta de mensageria aberta pelo painel pode indicar presença, mas também morre por suspensão, recarga da extensão, fechamento da janela e troca de perfil. Tratar porta como verdade gera coleta completa indevida ou coleta parcial quando o usuário espera dados completos.
+
+**Consequência:** comportamento diferente entre navegadores e coleta em segundo plano mais invasiva do que o prometido. Content script permanente em home, pesquisa, canais, playlists e Shorts também aumenta superfície de permissão e revisão nas lojas.
+
+**Correção:** definir um estado de presença do painel com heartbeat/lease e expiração, assumindo explicitamente que ele é aproximado. Ou simplificar o produto: sem painel, só identificar contexto; coleta de métricas apenas com painel aberto ou ação do usuário. Eu prefiro a segunda opção. Coleta automática em segundo plano entrega pouco valor, porque nada é persistido, e cobra muito em permissão, privacidade e complexidade.
+
+### 2. Cache temporário continua sendo uma intenção, não um mecanismo
+
+**Gravidade: Alta**
+
+O documento diz “preferir memória” e, se necessário, usar “mecanismo de sessão”. Isso não decide nada.
+
+Memória de quem? Content script, background e painel têm memórias separadas. Memória do background morre com suspensão. Memória do painel morre ao fechar. `storage.session` tem limites e semântica próprios e não deve virar depósito de transcrições, comentários e listas grandes. Além disso, o `PROJECT-OVERVIEW` ainda lista uma tabela `cache` dentro da estrutura do banco, enquanto a arquitetura diz cache separado do IndexedDB persistente. Há conflito documental.
+
+**Consequência:** persistência acidental, perda inesperada do contexto ou cache grande demais para `storage.session`.
+
+**Correção obrigatória:** escolher um único desenho antes da Etapa 2:
+
+- contexto atual pequeno em `storage.session`;
+- dados volumosos apenas em memória do painel;
+- nada de tabela `cache` no IndexedDB persistente;
+- limite em bytes e número de entidades, não só TTL;
+- limpeza e comportamento após reiniciar navegador, atualizar extensão e fechar painel.
+
+Também remover `cache` da tabela do overview ou explicar que não é IndexedDB. Dois documentos dizendo coisas diferentes viram duas implementações.
+
+### 3. A transação do Salvar está enfraquecida pela própria redação
+
+**Gravidade: Alta**
+
+A arquitetura pede concluir “de forma transacional ou por estratégia de consistência recuperável”. Esse “ou” destrói a garantia. Pior: outra seção pede processar em lotes, exibir progresso e permitir “cancelamento seguro antes do commit final”.
+
+Transação IndexedDB grande, com progresso e cancelamento, não combina com a forma simples que o texto sugere. Se houver `await` de rede, mensageria, leitura de cache de sessão ou qualquer operação fora do IndexedDB dentro da transação Dexie, ela pode ser encerrada automaticamente. Se dividir em lotes com commits separados, já não é tudo-ou-nada.
+
+**Consequência:** canal salvo sem vídeos, vídeos atualizados sem ponto histórico, histórico criado para salvamento cancelado, sucesso parcial disfarçado.
+
+**Correção:** separar dois modos e nomeá-los:
+
+- **Salvar pequeno:** uma transação Dexie única, somente operações IndexedDB, pacote já validado em memória.
+- **Salvar grande:** job persistente com etapas, idempotência por `saveOperationId`, estado por lote e retomada. Nesse caso, não prometer atomicidade total; prometer consistência recuperável e relatório preciso.
+
+O documento precisa proibir explicitamente rede e mensageria dentro da transação.
+
+### 4. Histórico de métricas está conceitualmente certo e estatisticamente frágil
+
+**Gravidade: Alta**
+
+Separar estado atual de `statistics_history` está correto. Mas o histórico só recebe ponto em salvamento confirmado. Isso significa que a “velocidade de crescimento” depende do hábito do usuário de clicar Salvar, não de uma cadência de observação. O overview promete velocidade, aceleração e tendências sem reconhecer esse viés de amostragem.
+
+Outros furos:
+
+- “instante da observação/salvamento” mistura dois tempos diferentes. Coleta pode ter ocorrido minutos antes do Salvar.
+- Métrica lida do DOM frequentemente é arredondada, por exemplo “1,2 mi”. Guardar isso como número exato contamina crescimento percentual.
+- Não há regra para salvar duas vezes seguidas e gerar pontos quase idênticos.
+- Proveniência por métrica pode inflar cada ponto; proveniência por ponto, com exceções, tende a bastar.
+- `ai_estimate` aparece como origem possível. Estimativa de IA nunca deve entrar em `statistics_history` como se fosse observação.
+
+**Correção:** campos separados `observedAt` e `savedAt`; precisão/origem da métrica; regra de deduplicação temporal; proibição de estimativa no histórico; e aviso na UI de que tendência é calculada sobre salvamentos irregulares. Se tendência é recurso central, o produto terá de reconsiderar monitoramento autorizado de entidades salvas. Do jeito atual, histórico é diário manual, não sistema de monitoramento.
+
+### 5. Modelo de dados tem redundância e tabelas prematuras
+
+**Gravidade: Média**
+
+Vídeos e canais já estão em tabelas separadas, mas os campos comuns incluem ID interno, ID do YouTube e tipo da entidade, com unicidade por tipo + ID externo. Isso é modelagem genérica sem benefício claro. Em `videos`, `youtubeVideoId` deveria ser a chave primária ou índice único simples. ID interno só se justifica se houver renomeação/fusão de identidade, o que não é o caso.
+
+Também já nascem `playlists`, `comments`, `subtitles`, `ai_analyses`, `search_history`, `providers`, `jobs` e `backup_history` antes de existir um único salvamento funcionando. `jobs` como “permanente ou temporário conforme o tipo” é outra decisão adiada disfarçada de flexibilidade.
+
+**Consequência:** migrações e repositórios para recursos que talvez mudem, e fronteiras fracas onde importa.
+
+**Correção:** v1 do banco só com `videos`, `channels`, `statistics_history`, `settings` e, se o Salvar grande for mantido, `save_jobs`. O resto entra por migração quando a funcionalidade entrar. Dexie facilita migração; não é desculpa para antecipar esquema.
+
+### 6. Transcrições e comentários contradizem a regra contra endpoints internos
+
+**Gravidade: Alta**
+
+A arquitetura afirma que a coleta não deve depender de endpoints internos não documentados. Mas transcrição completa com timestamps e comentários em volume normalmente não vêm de DOM estável nem da Data API sem custo relevante. Na prática, isso empurra a implementação para endpoints internos do player/Innertube ou raspagem frágil.
+
+**Consequência:** o agente de desenvolvimento vai “resolver” violando a própria arquitetura, ou a funcionalidade nasce quebradiça.
+
+**Correção:** decidir e registrar a fonte real de transcrição, com risco aceito, limites e plano de degradação. Se endpoint interno for proibido, reduzir a promessa do produto. Não deixar essa contradição para a Etapa 5.
+
+### 7. Quota e chave da Data API estão subestimadas
+
+**Gravidade: Alta**
+
+O overview admite API key configurada pelo usuário ou outra estratégia, e a arquitetura fala em registrar consumo. Falta o essencial: custo por operação, orçamento por ação e o que acontece quando acaba.
+
+Pesquisa via API é cara em quota comparada a consultar vídeos/canais por ID. Uma investigação do agente com várias buscas pode consumir a quota diária do usuário rapidamente. Chave colocada pelo usuário numa extensão também não fica protegida como ficaria num servidor, e restringir essa chave por origem de extensão é limitado.
+
+**Correção:** tabela de custo estimado por caso de uso antes da Etapa 4; confirmação mostrando custo aproximado; preferência por endpoints por ID e uploads playlist em vez de `search.list`; cache de resultados de API com validade; e decisão explícita de que não haverá chave embutida do projeto. Sem isso, “controle de quota” é só um contador depois do estrago.
+
+### 8. OAuth está tratado como etapa, mas é risco de produto
+
+**Gravidade: Alta**
+
+A arquitetura corretamente separa Analytics e pede menor escopo. Mas não enfrenta: clientes OAuth diferentes para Chrome e Firefox, impossibilidade de guardar client secret numa extensão pública, fluxo PKCE, redirect URIs, verificação do app pelo Google para escopos sensíveis, limite de usuários enquanto não verificado e renovação de token sem backend.
+
+“Implementar renovação/expiração conforme o fluxo suportado” não é arquitetura, é adiamento.
+
+**Consequência:** Etapa 6 descobre que o problema não é código, é cadastro, verificação e política do Google.
+
+**Correção:** spike de OAuth já na Etapa 0, mesmo que a funcionalidade venha depois. Se o app não puder ser verificado ou o fluxo Firefox for inviável, isso muda o escopo do produto. O mesmo vale para Google Drive/  no backup.
+
+### 9. WXT + React + Dexie: aprovado, com ressalvas reais
+
+**Gravidade: Média**
+
+WXT é escolha razoável e o documento acerta ao exigir protótipo antes de consolidar. React também é defensável para painel com grade, listas, seleção e estados. TypeScript strict é obrigatório. Vite não é decisão independente, é parte do WXT.
+
+O que falta decidir:
+
+- gerenciamento de estado do painel e sua relação com Dexie. Sem isso, cada módulo inventa o seu e surgem duas fontes da verdade: React e IndexedDB;
+- virtualização de listas grandes de vídeos/comentários;
+- como mensagens tipadas serão versionadas e validadas em runtime. Tipo TypeScript não valida mensagem vinda de content script;
+- Playwright para extensão Firefox é muito mais limitado do que o texto sugere ao colocar “Vitest + Playwright” como estratégia geral. Teste automatizado real nos dois navegadores precisa ser provado no protótipo, não presumido.
+
+Alternativas: Plasmo e CRXJS não oferecem vantagem concreta aqui. Trocar React por Svelte/Preact também não, sem medição de bundle e abertura do painel. O risco não é a stack; é achar que WXT resolve diferenças de painel, permissões e OAuth. Ele não resolve.
+
+### 10. Complexidade prematura no overview
+
+**Gravidade: Média**
+
+O overview lista 17 módulos, incluindo Quota Manager, Cloud Backup Manager, Performance Estimator e AI Agent Engine, além de múltiplos provedores de IA, fallback, múltiplas chaves e modelo por tarefa.
+
+Isso é mapa de ambição, não arquitetura inicial. Provedor de IA com fallback e rotação controlada, backup criptografado em dois serviços e agente multi-etapas são três produtos dentro do produto.
+
+**Correção:** marcar explicitamente o que é núcleo, o que é posterior e o que é apenas ideia. Para a primeira versão pública, um provedor compatível com OpenAI, sem fallback automático, já basta para validar valor. Backup local exportável antes de Drive/ Dropbox.
+
+### 11. Ordem incremental: boa no papel, com três erros
+
+**Gravidade: Média/Alta**
+
+A Etapa 0 de compatibilidade está certa. Mas ela não testa os riscos que podem matar o projeto: OAuth, permissão negada no Firefox, presença do painel, limite do cache de sessão, transação grande e fonte real de transcrição.
+
+Depois, a Etapa 1 constrói interface e grade de cards antes de coleta e salvamento. Isso inverte o risco: UI é a parte mais fácil de refazer; modelo de dados e coleta são as difíceis.
+
+E backup/exportação só aparece na Etapa 8, embora o histórico local seja o ativo principal e possa ser perdido por limpeza do perfil. Exportação JSON simples deveria entrar junto com o primeiro salvamento real, na Etapa 3. Criptografia e nuvem podem esperar.
+
+Há ainda divergência entre os documentos: o overview coloca banco e coleta na Fase 2 e painel contextual na Fase 3, enquanto a arquitetura coloca interface antes da coleta. Um dos dois precisa mandar.
+
+**Correção de ordem:**
+
+1. Etapa 0 ampliada com OAuth, permissões, presença do painel e cache.
+2. Coleta mínima de vídeo/canal.
+3. Salvar + histórico + exportação JSON.
+4. Painel completo sobre dados reais.
+5. Data API com orçamento de quota.
+6. Transcrição/comentários após decisão de fonte.
+7. Analytics.
+8. IA/agente.
+9. Backup em nuvem.
+
+### 12. Segurança de credenciais está honesta, mas incompleta
+
+**Gravidade: Média**
+
+O documento acerta ao dizer que IndexedDB e `storage.local` não são cofre. Falta decidir o modelo de ameaça: proteger contra outro site, outra extensão, malware local ou apenas vazamento acidental em backup/log? Criptografia com chave guardada ao lado do dado é teatro. Senha do usuário com desbloqueio a cada sessão é segura e irritante.
+
+**Correção:** definir ameaça e experiência antes da tela de provedores. E garantir que backup/exportação nunca inclua chaves e tokens por padrão. Isso precisa estar escrito, não implícito.
+
+## Parecer objetivo
+
+**APROVADO COM RESSALVAS**
+
+A direção está certa: WXT, TypeScript, React e Dexie são defensáveis; coleta temporária separada de persistência é a decisão central correta; histórico separado do estado atual está certo; API só por ação explícita está certo.
+
+Mas eu não autorizaria passar da Etapa 0 sem corrigir:
+
+1. Mecanismo único e limitado para cache temporário, resolvendo o conflito entre os documentos.
+2. Como detectar painel aberto nos dois navegadores, ou remoção da coleta completa dependente disso.
+3. Semântica do Salvar: transação única para pacote pequeno, job idempotente para pacote grande, sem rede dentro da transação.
+4. `observedAt` separado de `savedAt`, precisão de métrica do DOM, deduplicação e proibição de estimativa no histórico.
+5. Fonte real de transcrições/comentários e o risco assumido.
+6. Orçamento de quota por operação e proibição de chave embutida.
+7. Spike de OAuth Chrome/Firefox já no protótipo.
+8. Exportação JSON antecipada para junto do primeiro salvamento.
+9. Banco inicial enxuto, sem tabelas de funcionalidades futuras.
+10. Unificação da ordem de implementação entre `PROJECT-OVERVIEW.md` e `TECHNICAL-ARCHITECTURE.md`.
+
+Com essas correções registradas nos documentos, o projeto pode começar. Sem elas, o risco não é escolher o framework errado; é construir meses de interface sobre coleta, transação e OAuth que ainda não foram provados.
