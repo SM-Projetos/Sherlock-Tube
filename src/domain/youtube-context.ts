@@ -41,10 +41,12 @@ export function parseYouTubeContext(rawUrl: string): YouTubeContext | null {
 
   const path = parsed.pathname.split('/').filter(Boolean);
   const firstSegment = path[0];
+  const secondSegment = path[1];
 
   if (parsed.hostname.toLowerCase() === 'youtu.be') {
-    const id = firstSegment;
-    return id ? { kind: 'video', id, url: parsed.toString() } : { kind: 'unknown', url: parsed.toString() };
+    return secondSegment || !firstSegment
+      ? { kind: 'video', id: firstSegment, url: parsed.toString() }
+      : { kind: 'video', id: firstSegment, url: parsed.toString() };
   }
 
   if (parsed.pathname === '/watch') {
@@ -52,12 +54,12 @@ export function parseYouTubeContext(rawUrl: string): YouTubeContext | null {
     return id ? { kind: 'video', id, url: parsed.toString() } : { kind: 'unknown', url: parsed.toString() };
   }
 
-  if (firstSegment === 'shorts' && path[1]) {
-    return { kind: 'short', id: path[1], url: parsed.toString() };
+  if (firstSegment === 'shorts' && secondSegment) {
+    return { kind: 'short', id: secondSegment, url: parsed.toString() };
   }
 
-  if (['live', 'embed'].includes(firstSegment) && path[1]) {
-    return { kind: 'video', id: path[1], url: parsed.toString() };
+  if ((firstSegment === 'live' || firstSegment === 'embed') && secondSegment) {
+    return { kind: 'video', id: secondSegment, url: parsed.toString() };
   }
 
   if (firstSegment === 'playlist') {
@@ -73,8 +75,8 @@ export function parseYouTubeContext(rawUrl: string): YouTubeContext | null {
     };
   }
 
-  if (firstSegment === 'channel' && path[1]) {
-    return { kind: 'channel', id: path[1], url: parsed.toString() };
+  if (firstSegment === 'channel' && secondSegment) {
+    return { kind: 'channel', id: secondSegment, url: parsed.toString() };
   }
 
   if (firstSegment?.startsWith('@')) {
@@ -82,8 +84,8 @@ export function parseYouTubeContext(rawUrl: string): YouTubeContext | null {
   }
 
   if (firstSegment === 'c' || firstSegment === 'user') {
-    return path[1]
-      ? { kind: 'channel', id: path[1], url: parsed.toString() }
+    return secondSegment
+      ? { kind: 'channel', id: secondSegment, url: parsed.toString() }
       : { kind: 'unknown', url: parsed.toString() };
   }
 
