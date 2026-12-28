@@ -239,7 +239,7 @@ O módulo deverá permitir:
 
 Fluxo esperado:
 1. O usuário abre um vídeo no YouTube.
-2. A extensão identifica o vídeo e verifica o cache temporário da sessão e, quando aplicável, o acervo que o usuário já salvou.
+2. A extensão identifica o vídeo e consulta o `NavigationCache` efêmero e, quando aplicável, o acervo que o usuário já salvou.
 3. Verifica as faixas de legenda/transcrição acessíveis.
 4. Prioriza o idioma configurado e apresenta alternativas disponíveis quando necessário.
 5. Obtém temporariamente o texto completo e os timestamps disponíveis.
