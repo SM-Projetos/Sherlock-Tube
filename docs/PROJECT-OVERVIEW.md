@@ -525,7 +525,8 @@ A seção **Configurações** deverá organizar opções em páginas ou subseç�
 
 **B. APIs do YouTube**
 - Exibir estado de conformidade, configuração e consumo de quota quando houver dados confiáveis.
-- Não embutir credenciais no código público nem presumir que uma API key pessoal resolva as regras de API Project/credenciais do cliente.
+- Criar exatamente um API Project para cada API Client e usar apenas credenciais atribuídas a esse projeto, conforme a política vigente.
+- Não embutir credenciais em código público ou bundle distribuído nem compartilhá-las com terceiros. A estratégia BYOK não será presumida como compatível sem validação das regras de API Project/credenciais.
 - Manter Data API e Analytics OAuth separados.
 - Habilitar apenas endpoints e casos de uso aprovados; comparação multi-canal e métricas derivadas permanecem bloqueadas até validação formal.
 - Exibir políticas, consentimentos, retenção, atribuição e status de revogação.
