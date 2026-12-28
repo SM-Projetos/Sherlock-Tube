@@ -285,54 +285,40 @@ Não duplicar entidades. Uma nova coleta temporária não altera o acervo. O his
 
 ## 8. Modelo de dados inicial
 
-Usar IndexedDB via Dexie.js. O esquema abaixo é lógico e poderá ser refinado no protótipo, mas deve preservar as regras de identidade, proveniência e persistência.
+Usar IndexedDB via Dexie.js. O esquema inicial deve conter apenas estruturas necessárias ao primeiro fluxo vertical de persistência. As estruturas futuras são adicionadas quando o respectivo recurso for aprovado e implementado.
 
-| Tabela | Responsabilidade | Persistência |
+### 8.1. Esquema mínimo do primeiro salvamento
+
+| Tabela | Responsabilidade | Etapa |
 |---|---|---|
-| `videos` | Estado atual dos vídeos salvos | Permanente |
-| `channels` | Estado atual dos canais salvos | Permanente |
-| `playlists` | Playlists explicitamente salvas | Permanente |
-| `statistics_history` | Pontos de métricas por entidade e salvamento | Permanente |
-| `comments` | Comentários selecionados para salvar | Permanente |
-| `subtitles` | Transcrições selecionadas para salvar | Permanente |
-| `ai_analyses` | Análises que o usuário decidiu persistir | Permanente |
-| `search_history` | Pesquisas, somente se o produto oferecer salvamento explícito | Permanente opcional |
-| `settings` | Preferências locais | Permanente |
-| `providers` | Configurações de provedores de IA | Permanente, com segredos protegidos |
-| `jobs` | Estado mínimo de tarefas recuperáveis | Permanente ou temporário conforme o tipo |
-| `backup_history` | Histórico de backups | Permanente |
-| Cache de sessão | Dados temporários de navegação | Efêmero, separado do IndexedDB persistente |
+| `videos` | Estado atual dos vídeos salvos | Inicial |
+| `channels` | Estado atual dos canais salvos | Inicial |
+| `statistics_history` | Métricas válidas por entidade e operação de salvamento | Inicial |
+| `settings` | Preferências não secretas da extensão | Inicial |
+| `jobs` | Apenas quando houver operação volumosa recuperável que precise sobreviver à suspensão do service worker | Sob demanda |
 
-### 8.1. Campos comuns recomendados
+Não criar previamente tabelas para comentários, transcrições, análises de IA, pesquisas, provedores ou histórico de backup. Quando cada recurso entrar em desenvolvimento, introduzir suas tabelas e índices em uma migração aditiva e testada. O cache temporário não é uma tabela e não pertence ao esquema IndexedDB.
 
-Para entidades principais:
+### 8.2. Campos e proveniência
 
-- ID interno;
-- ID original do YouTube;
-- tipo da entidade;
-- campos normalizados;
-- `firstSavedAt`;
-- `lastSavedAt`;
-- `lastObservedAt`;
-- proveniência dos dados;
-- versão do esquema.
+Para entidades principais, manter ID externo do YouTube, tipo, campos normalizados, `firstSavedAt`, `lastSavedAt`, proveniência e versão do esquema.
 
-Para histórico:
+Para cada métrica histórica, registrar:
+- entidade e tipo;
+- valor bruto exibido quando disponível e valor normalizado;
+- unidade e regra de normalização;
+- fonte específica do campo;
+- `observedAt` e `savedAt`;
+- precisão observável da fonte;
+- `operationId`.
 
-- ID da entidade;
-- tipo da entidade;
-- instante da observação/salvamento;
-- métricas efetivamente disponíveis;
-- origem de cada métrica;
-- ID da operação de salvamento.
+Não converter texto ausente em zero. Não aumentar a precisão além daquela apresentada pela fonte. Se a página exibir, por exemplo, um valor abreviado ou arredondado, guardar a representação bruta e marcar a precisão como limitada; não reconstruir dígitos ocultos. Métricas sem instante de observação confiável podem ser salvas como estado atual, mas não devem gerar ponto histórico temporal comparável sem uma marcação explícita de timestamp desconhecido.
 
-Não gravar snapshots completos e repetidos de todos os metadados em `statistics_history`. Essa tabela deve guardar apenas métricas necessárias à análise temporal; os dados atuais ficam nas tabelas de entidades. Isso reduz crescimento do banco.
+### 8.3. Índices e unicidade
 
-### 8.2. Índices e unicidade
+Criar índices para IDs externos do YouTube, tipo de entidade, timestamps e relações necessárias ao incremento implementado. A combinação tipo + ID externo deve ser única. O histórico deve permitir localizar pontos por entidade, `observedAt`, `savedAt` e `operationId`.
 
-Criar índices para IDs do YouTube, tipo de entidade, data de coleta e relacionamento canal-vídeo. A combinação tipo + ID externo deve ser única. O histórico deve ter índice por entidade e timestamp.
-
-### 8.3. Migrações
+### 8.4. Migrações
 
 Toda mudança de esquema deve usar versões explícitas do Dexie. Migrações devem ser aditivas sempre que possível, testadas com cópias de bancos de versões anteriores e sem apagar dados silenciosamente. Se uma migração não puder preservar dados, interromper e solicitar decisão/backup.
 
@@ -374,7 +360,11 @@ Os limites máximos de armazenamento, retenção e tamanho de cache ainda precis
 
 ### 10.1. Credenciais de API e provedores de IA
 
-Não tratar `chrome.storage.local`, IndexedDB ou qualquer armazenamento simples da extensão como cofre seguro. Antes de implementar a tela de provedores, definir uma estratégia de proteção de credenciais, incluindo ameaça considerada, desbloqueio, criptografia em repouso quando viável e comportamento quando a chave não puder ser descriptografada. Não inventar uma garantia de segurança que a plataforma não oferece.
+Não tratar `chrome.storage.local`, IndexedDB ou qualquer armazenamento simples da extensão como cofre seguro. Antes de implementar a tela de provedores, definir a estratégia de proteção de credenciais e a ameaça que ela pretende mitigar. Não prometer proteção contra malware, extensão comprometida ou usuário/processo local com acesso ao perfil do navegador.
+
+Chaves de API, tokens de acesso, refresh tokens, códigos de autorização, secrets e material de derivação de chave são segredos e **não podem integrar exportações JSON/CSV, backup criptografado, logs, relatórios de erro ou mensagens entre content scripts e páginas**. Backups e exportações podem incluir somente metadados não secretos dos provedores (identificador, nome, modelo selecionado, preferências e limites). Após restauração, o usuário deverá inserir novamente as chaves e reconectar contas OAuth. Tokens OAuth nunca serão exportados, mesmo quando o backup estiver criptografado.
+
+Se uma funcionalidade futura exigir transportar credenciais entre dispositivos, isso será uma decisão de produto e segurança separada, não uma exceção implícita a esta regra.
 
 ## 11. Interface e módulos
 
@@ -447,96 +437,7 @@ Executar os fluxos essenciais no Chrome e Firefox. Validar instalação, abertur
 
 ## 14. Plano incremental de implementação
 
-Cada etapa deve entregar algo executável, testável e reversível. Não avançar para a próxima etapa enquanto os critérios de aceite da anterior não forem atendidos.
-
-### Etapa 0 — Protótipo de compatibilidade
-
-- WXT, TypeScript e builds Chrome/Firefox.
-- Painel lateral mínimo.
-- Content script e comunicação com background.
-- Prova de IndexedDB/Dexie e cache temporário.
-- Testes de navegação SPA.
-
-**Entrega:** protótipo funcional sem coleta ampla nem integrações de API.
-
-### Etapa 1 — Esqueleto e interface aprovada
-
-- Estrutura modular.
-- Painel lateral e grade de cards.
-- Contexto de página.
-- Configurações básicas.
-- Estados visuais e acessibilidade.
-
-**Entrega:** interface navegável, sem persistência de conteúdo real.
-
-### Etapa 2 — Coleta pública temporária
-
-- Detectores de vídeo, canal, home, pesquisa, playlist e Shorts.
-- Coleta parcial em segundo plano.
-- Coleta completa com painel aberto.
-- Cache de sessão e atualização inteligente.
-- Nenhuma gravação no acervo persistente.
-
-**Entrega:** painel com dados públicos temporários.
-
-### Etapa 3 — Salvamento manual e banco local
-
-- Dexie e migrações.
-- Janela Salvar.
-- Seleção de entidades e categorias.
-- Deduplicação e substituição dos dados atuais.
-- Histórico automático de métricas por salvamento.
-- Estimativa de espaço e progresso.
-
-**Entrega:** acervo local controlado pelo usuário.
-
-### Etapa 4 — YouTube Data API v3
-
-- Configuração da chave.
-- Ações manuais de consulta.
-- Paginação, quota e erros.
-- Normalização e proveniência.
-- Integração com janela Salvar.
-
-**Entrega:** enriquecimento oficial sob solicitação, sem persistência implícita.
-
-### Etapa 5 — Transcrições, comentários e pesquisa ampliada
-
-- Extração temporária quando tecnicamente disponível.
-- Seleção de categorias na janela Salvar.
-- Persistência apenas após confirmação.
-- Limites de volume e tratamento de indisponibilidade.
-
-**Entrega:** conteúdo textual opcional integrado ao acervo.
-
-### Etapa 6 — Analytics OAuth
-
-- Fluxo OAuth e menor conjunto de escopos.
-- Seleção do canal autorizado.
-- Consultas manuais de Analytics.
-- Proteção de tokens e indicação de dados privados.
-- Salvamento seletivo.
-
-**Entrega:** métricas privadas do canal autorizado.
-
-### Etapa 7 — Análises, comparações e agente IA
-
-- Ferramentas determinísticas.
-- Comparação de vídeos/canais salvos.
-- Relatórios e agente multi-etapas.
-- Provedores de IA e controle de envio de dados.
-- Salvamento explícito de análises.
-
-**Entrega:** camada de inteligência baseada em dados rastreáveis.
-
-### Etapa 8 — Backup, exportação e robustez
-
-- Exportação CSV/JSON.
-- Backup criptografado e restauração segura.
-- Integridade, histórico e testes de falhas.
-- Otimização de desempenho e armazenamento.
-
-**Entrega:** versão preparada para uso prolongado.
+A sequência canônica e seus critérios estão definidos na [Seção 21.12](#2112-sequência-canônica-de-implementação). Esta seção não mantém uma segunda lista de fases: toda implementação deve seguir aquela sequência, registrar desvios justificados por evidência técnica e manter entregas pequenas, testáveis e reversíveis.
 
 ## 15. Decisões técnicas ainda pendentes
 
@@ -585,189 +486,140 @@ Estas questões não devem ser resolvidas silenciosamente durante a implementaç
 
 ---
 
-## 21. Decisões técnicas resultantes da auditoria (28/12/2026)
+## 21. Decisões técnicas resultantes das auditorias (28/12/2026)
 
-Esta seção registra decisões que refinam a proposta após a auditoria técnica. Em caso de conflito com trechos anteriores deste documento, **esta seção prevalece**. Ela não transforma recomendações ainda não prototipadas em garantias de implementação.
+Esta seção é a referência técnica canônica para os pontos abaixo. Ela substitui descrições anteriores conflitantes. Onde houver dependência de API ou política externa, a documentação oficial indicada deverá ser revalidada na implementação. Decisões de projeto e limites internos aqui definidos não devem ser confundidos com garantias do navegador ou do YouTube.
 
 ### 21.1. Compatibilidade real entre Chrome e Firefox
 
-A abstração de compatibilidade deve cobrir explicitamente a API do painel lateral: Chromium utiliza `sidePanel`, enquanto Firefox utiliza `sidebarAction`/configuração própria de sidebar. Não presumir que uma única chamada ou configuração de manifesto funcione nos dois navegadores.
+A camada de compatibilidade deve encapsular APIs diferentes: Chromium utiliza `sidePanel`; Firefox utiliza `sidebarAction` e sua configuração própria. Não presumir que manifesto, eventos ou métodos sejam equivalentes.
 
-A Etapa 0 deve provar, em builds instaláveis separadas, abertura, fechamento, comportamento do ícone, preservação de estado e comunicação com o painel em Chrome e Firefox. A escolha de WXT permanece recomendada, mas condicionada a esse protótipo.
+A Etapa 0 deve provar, em builds instaláveis separadas, abertura, fechamento, comportamento do ícone, navegação entre abas, preservação do estado da interface e comunicação com o painel nos dois navegadores. WXT permanece recomendado, condicionado à prova de conceito.
 
-Referências técnicas: [Chrome Side Panel API](https://developer.chrome.com/docs/extensions/reference/api/sidePanel) e [MDN sidebarAction](https://developer.mozilla.org/docs/Mozilla/Add-ons/WebExtensions/API/sidebarAction).
+Referências: [Chrome Side Panel API](https://developer.chrome.com/docs/extensions/reference/api/sidePanel) e [MDN sidebarAction](https://developer.mozilla.org/docs/Mozilla/Add-ons/WebExtensions/API/sidebarAction).
 
-### 21.2. Cache efêmero não é tabela persistente
+### 21.2. Cache temporário: mecanismo, limites e descarte
 
-O cache de navegação não integra o banco persistente nem o esquema lógico de entidades. Remover qualquer interpretação de `cache` como tabela permanente: ele é um subsistema efêmero, separado do IndexedDB usado pelo acervo do usuário.
+O cache é um subsistema efêmero e **não integra o IndexedDB, o esquema lógico do banco, o histórico nem o backup**.
 
-Preferir memória enquanto suficiente. Usar `storage.session` apenas para metadados e estado pequeno que precise atravessar contextos; não tratar seu limite de armazenamento como capacidade para pacotes grandes de DOM, transcrições ou listas extensas. Payloads maiores devem ser transferidos sob demanda por mensagens entre contextos e descartados quando não forem mais necessários.
+Política inicial de implementação:
+- Usar memória do contexto que consome o dado para payloads transitórios; não replicar o mesmo payload em todos os contextos.
+- Usar `storage.session` somente para metadados pequenos que precisem atravessar contextos ou sobreviver à recriação de um contexto, nunca como depósito de DOM completo, comentários ou transcrições.
+- Aplicar limite interno agregado de **8 MiB** para dados serializados em `storage.session`, com **256 KiB por registro**.
+- Aplicar limite agregado de **32 MiB** para payloads em memória, **2 MiB por item** e no máximo **200 itens** no cache ativo.
+- Aplicar TTL inicial de **5 minutos** aos dados de contexto de navegação. Dados incompletos ou substituídos podem ser descartados antes.
+- Usar chave por tipo de entidade, ID externo, aba/contexto e versão do coletor; registrar `collectedAt`, campos presentes e expiração.
+- Usar descarte LRU quando qualquer limite for atingido. Itens expirados são removidos antes da admissão de novos itens.
+- Se o item exceder o limite, não truncar silenciosamente: mantê-lo apenas no contexto consumidor enquanto necessário ou informar que não foi armazenado em cache.
 
-Todo item temporário deve ter chave, instante de coleta, validade/TTL, política de limite e descarte. TTL e limites concretos serão definidos por benchmark. Fechar o painel não deve interromper a coleta parcial em segundo plano nem converter dados temporários em persistência.
+Esses números são limites conservadores do produto, não quotas garantidas pelas APIs. O benchmark pode reduzi-los; aumentá-los exige medir consumo, validar os limites de cada navegador e atualizar esta decisão. O limite de `storage.session` deve permanecer abaixo do teto documentado pelo navegador-alvo.
 
-Referências: [Chrome Storage API](https://developer.chrome.com/docs/extensions/reference/api/storage) e [MDN storage.session](https://developer.mozilla.org/docs/Mozilla/Add-ons/WebExtensions/API/storage/session).
+### 21.3. Estado do painel e fonte da verdade
 
-### 21.3. Salvamento consistente, recuperável e idempotente
+Não criar um estado global persistente de “painel aberto” como requisito para a coleta. A coleta parcial em segundo plano deve funcionar independentemente da visibilidade do painel; quando a interface é montada, ela solicita explicitamente a coleta completa do contexto atual.
 
-Separar operações pequenas de operações volumosas:
+Responsabilidades:
+- **React:** fonte da verdade para estado transitório da interface (aba selecionada, expansão de cards, filtros, diálogos e estados locais de carregamento).
+- **IndexedDB/Dexie:** fonte da verdade para dados salvos e preferências duráveis. A UI observa esses dados e atualiza sua apresentação a partir do banco.
+- **Background/service worker:** orquestra eventos e tarefas; não é fonte de verdade para dados ou estado que precisem sobreviver à suspensão.
+- **Jobs persistidos:** fonte de verdade apenas para tarefas que precisem ser retomadas após suspensão/reinício.
+- **Adaptador de painel do navegador:** controla abertura/configuração e, quando a API oferecer, consulta ou recebe eventos de visibilidade. Esse sinal serve apenas como otimização; nunca como pré-condição de coleta, persistência ou consistência.
 
-- Salvamentos pequenos devem usar transações IndexedDB/Dexie com escopo mínimo.
-- Operações grandes devem ser executadas como jobs em lotes, com progresso, checkpoints e recuperação após suspensão ou reinício do service worker.
-- Não manter transações abertas durante chamadas de rede, processamento de IA ou espera por interação.
-- Cada confirmação deve gerar um `operationId` estável para impedir que repetição técnica da mesma operação duplique registros ou pontos históricos.
-- Uma falha deve deixar estado recuperável e claramente identificável; nunca declarar sucesso integral quando apenas parte dos dados foi gravada.
+No Chrome, `sidePanel.onOpened` e `onClosed` dependem da versão da API (documentadas a partir do Chrome 141 e 142, respectivamente). No Firefox, `sidebarAction.isOpen()` permite consultar a visibilidade. Para versões sem sinal equivalente, não inventar evento nem manter heartbeat/lease próprio: a UI solicita a coleta completa ao montar e a coleta parcial continua independente. Após reinício do service worker, a UI reenvia o contexto quando necessário; nenhum estado essencial depende da memória do worker.
 
-A idempotência evita duplicação da mesma operação. Ela **não** deve bloquear um novo salvamento legítimo: cada nova confirmação do usuário, em uma operação distinta, pode acrescentar um novo ponto de métricas.
+Referências: [Chrome Side Panel API — Events](https://developer.chrome.com/docs/extensions/reference/api/sidePanel#events) e [MDN sidebarAction.isOpen](https://developer.mozilla.org/docs/Mozilla/Add-ons/WebExtensions/API/sidebarAction/isOpen).
 
-### 21.4. Semântica e rastreabilidade do histórico
+### 21.4. Salvamento transacional, jobs e mensageria
 
-Manter separadas as noções de observação e persistência. Registrar, conforme aplicável, `observedAt` (quando a métrica foi observada), `savedAt` (quando foi confirmada e persistida), origem da métrica e `operationId`.
+Separar claramente dois modos:
+- **Salvamento pequeno:** uma transação IndexedDB/Dexie curta, limitada às tabelas e registros necessários.
+- **Salvamento volumoso:** job orquestrado em lotes, com checkpoint, progresso, cancelamento seguro e recuperação após suspensão/reinício. Cada lote confirma sua própria unidade de consistência; o job registra o que foi concluído e o que falta.
 
-O histórico recebe um ponto para cada entidade salva com métricas válidas em cada operação de salvamento confirmada e distinta. Não criar pontos para simples visita, coleta temporária, abertura do painel ou consulta de API não salva. Não apagar pontos históricos legítimos para reduzir duplicatas; deduplicar somente repetições da mesma operação.
+Dentro de uma transação IndexedDB é proibido executar chamadas de rede, mensagens entre contextos, I/O externo, processamento de IA, timers/esperas arbitrárias ou aguardar interação humana. A preparação e validação do pacote ocorrem antes; a transação grava somente dados já preparados; notificações, mensageria e atualização da UI ocorrem depois do commit.
 
-Valores de `ai_estimate` permanecem explicitamente estimativas e nunca substituem métricas oficiais ou observadas. Cálculos locais devem guardar fórmula/versão quando isso for necessário para reproduzir o resultado.
+Cada confirmação gera um `operationId` estável. Repetir tecnicamente o mesmo job/operação não pode duplicar entidades nem pontos históricos. Uma nova confirmação explícita é uma nova operação e pode gerar novo ponto histórico. Falhas devem ser recuperáveis e nunca podem ser apresentadas como sucesso integral se houve gravação parcial.
 
-### 21.5. Modelo de dados evolutivo por etapa
+### 21.5. Precisão e semântica do histórico
 
-As tabelas listadas neste documento representam o modelo lógico de destino, não uma exigência para criar todas as estruturas no primeiro commit. Implementar tabelas, índices e migrações conforme os módulos efetivamente entregues.
+Distinguir rigorosamente:
+- `observedAt`: instante em que o valor foi lido da fonte;
+- `savedAt`: instante em que o usuário confirmou e o valor foi persistido;
+- `operationId`: identidade da operação confirmada;
+- `source`: origem do campo;
+- `rawValue`, `normalizedValue`, `unit` e `precision`: representação original e normalização, sem precisão inventada.
 
-Preservar desde o início:
-- IDs externos do YouTube e unicidade por tipo de entidade;
-- relações explícitas entre vídeos, canais e playlists;
-- proveniência e datas de observação/salvamento;
-- versionamento de esquema e migrações não destrutivas;
-- separação entre dados atuais, histórico, jobs e cache efêmero.
+Para métricas extraídas do DOM, registrar o texto bruto exibido, idioma/localidade quando relevante, unidade, regra de conversão, timestamp de leitura e precisão observável. Valores abreviados/arredondados devem ser marcados como aproximados; nunca inferir dígitos ocultos. Ausência não é zero. Se não houver timestamp confiável, não posicionar o valor como ponto temporal exato: guardar como métrica atual sem timestamp ou marcar explicitamente a incerteza.
 
-Não criar módulos vazios ou tabelas sem caso de uso imediato apenas para aparentar completude. A arquitetura deve permitir expansão sem exigir que todo o modelo futuro seja implementado antecipadamente.
+Criar ponto histórico somente para entidade com métrica válida em salvamento confirmado. Deduplicar apenas reexecuções da mesma operação; não fundir confirmações legítimas distintas. Métricas de IA ficam fora do histórico de métricas observadas e devem ser armazenadas, se selecionadas, como estimativas separadas.
 
-### 21.6. Comentários e transcrições são fontes diferentes
+### 21.6. Comentários e transcrições: disponibilidade real
 
-Não tratar comentários e transcrições como um único recurso nem prometer disponibilidade universal.
+Comentários e transcrições são capacidades distintas:
+- **Comentários:** usar `commentThreads.list`/métodos oficiais pertinentes, com paginação, quota, disponibilidade e limites. A consulta deve decorrer de ação explícita.
+- **Transcrições:** não prometer transcrição integral de vídeos públicos de terceiros. A API oficial `captions.list` pode listar faixas servíveis de vídeos públicos sem autenticação, mas isso não fornece o texto. `captions.download` exige permissão para editar as legendas do vídeo e escopos OAuth apropriados; portanto, não é uma solução geral para transcrever vídeos de terceiros.
+- Não usar endpoints internos não documentados, scraping de interfaces privadas ou serviços externos não aprovados como dependência implícita.
+- Antes de oferecer transcrição ampla, executar uma prova de conceito e documentar uma matriz por origem, tipo de vídeo, autorização, disponibilidade de faixa, formato, timestamps, limites e custo.
+- Se a prova não demonstrar fonte lícita, estável e tecnicamente sustentável para vídeos de terceiros, limitar o recurso aos casos autorizados/disponíveis e comunicar claramente a limitação.
 
-- Comentários devem usar a fonte oficial disponível e respeitar os limites, permissões e paginação da YouTube Data API.
-- Transcrições/legendas dependem de faixas efetivamente acessíveis e de métodos permitidos e tecnicamente sustentáveis. A disponibilidade de texto e timestamps deve ser verificada por vídeo.
-- Não depender de endpoints internos não documentados do YouTube como infraestrutura estável.
-- Registrar a fonte, idioma, timestamps disponíveis, instante de obtenção e motivo de indisponibilidade quando conhecido.
+A interface deve distinguir “não consultado”, “nenhuma faixa listada”, “faixa listada mas sem permissão de download”, “indisponível”, “falha técnica” e “transcrição disponível”. Não fabricar conteúdo nem insinuar que a existência de uma faixa significa permissão para baixar seu texto.
 
-A interface deve distinguir “não existe faixa”, “não foi possível acessar”, “não foi consultado” e “erro de extração”, sem fabricar conteúdo.
+Referências: [captions.list](https://developers.google.com/youtube/v3/docs/captions/list) e [captions.download](https://developers.google.com/youtube/v3/docs/captions/download).
 
-### 21.7. Orçamento explícito da YouTube Data API
+### 21.7. Orçamento de quota da YouTube Data API
 
-O adaptador deve manter orçamento por endpoint/operação, não apenas um contador genérico. A documentação oficial consultada em 28/12/2026 informa que `search.list` utiliza bucket próprio com 100 chamadas diárias; `videos.list` e `channels.list` custam uma unidade por chamada, e cada página adicional é uma nova chamada. Operações de captions podem ter custo substancialmente maior, como `captions.download`.
+O gerenciador deve calcular e registrar custo por endpoint e por operação, incluindo número de páginas, tentativas e respostas com erro. A ordem preferencial é:
+1. Usar IDs já conhecidos e chamar `videos.list`/`channels.list` para enriquecer entidades.
+2. Consultar `commentThreads.list` quando comentários forem solicitados.
+3. Usar `search.list` somente quando for necessário descobrir IDs ou realizar pesquisa solicitada pelo usuário.
+4. Não iniciar chamadas de captions sem antes validar permissão, finalidade e custo.
 
-Esses valores devem ser tratados como configuração documentada e revisável, não como constantes imutáveis. Antes de uma operação, apresentar estimativa quando possível; depois, registrar chamadas, endpoint, páginas, custo conhecido, erros e quota restante somente quando a fonte fornecer essa informação. Aplicar cache, paginação sob demanda, limites e alertas. Nunca embutir uma chave de API privada no repositório ou no bundle público.
+Conforme a documentação oficial consultada em 28/12/2026, `videos.list`, `channels.list` e `commentThreads.list` custam 1 unidade por chamada; `search.list` custa 1 unidade por chamada, mas utiliza bucket diário próprio de 100 chamadas por padrão; a quota combinada padrão dos demais endpoints é 10.000 unidades/dia. Cada página adicional é nova chamada. `captions.list` custa 50 unidades e `captions.download` custa 200 unidades; além do custo, o download exige permissão para editar as legendas do vídeo. A alocação e os custos podem mudar e devem ser revalidados antes de cada release.
+
+Antes da operação, apresentar estimativa de chamadas/páginas e avisar quando o orçamento local estiver perto do limite configurado. Depois, registrar endpoint, data, páginas, tentativas e custo conhecido. Não alegar quota restante exata se a API não a fornecer. A chave é configurada pelo usuário e nunca é embutida no repositório ou no bundle.
 
 Referência: [YouTube Data API — Quota Calculator](https://developers.google.com/youtube/v3/determine_quota_cost).
 
-### 21.8. Prova de conceito OAuth antecipada
+### 21.8. OAuth: prova por navegador e política do Google
 
-Embora Analytics permaneça fora da primeira entrega funcional, a Etapa 0 deve validar a viabilidade do fluxo OAuth nos dois navegadores antes de consolidar a arquitetura de autenticação.
+A Etapa 0 deve incluir uma prova de conceito separada em Chrome e Firefox, antes de consolidar o fluxo definitivo. Testar tipo de cliente OAuth, ID da extensão, redirect URI gerado/registrado, callback, `state`, PKCE quando suportado pelo fluxo escolhido, troca do código, escopos mínimos, consentimento granular, cancelamento, expiração, revogação e desconexão.
 
-O protótipo deve testar redirecionamento, callback, associação ao usuário, escopos mínimos, cancelamento, expiração, revogação e tratamento de falhas. Validar separadamente as diferenças de identidade/autenticação entre Chrome e Firefox; não presumir que o mesmo redirect URI, configuração de cliente ou estratégia funcione sem teste. Usar PKCE quando suportado e apropriado ao fluxo escolhido. Tokens nunca devem chegar a content scripts ou à página do YouTube.
+Não assumir que redirect URI ou cliente OAuth de Chrome funcionará no Firefox. A API `identity.launchWebAuthFlow` e o redirect derivado do ID da extensão têm requisitos próprios; a documentação do Google também prevê cliente específico para Chrome Extension e verificação de propriedade da extensão publicada na Chrome Web Store. A estratégia Firefox precisa ser validada contra as regras de redirect aceitas pelo Google; se não houver fluxo compatível para o modelo de distribuição planejado, registrar o bloqueio antes de implementar Analytics.
 
-A implementação final dependerá também das exigências atuais de verificação e política OAuth do Google. Não solicitar escopos de Analytics antes de o usuário iniciar a conexão e entender a finalidade.
+Usar authorization code + PKCE quando compatível com o tipo de cliente e fluxo aprovados pelo Google. Não embutir client secret em extensão distribuída. Solicitar escopos somente após ação do usuário e somente para a função iniciada. Tokens ficam no menor contexto privilegiado possível, nunca em content scripts, exportações ou backups. Verificar as exigências de consentimento/verificação OAuth para os escopos solicitados antes de publicar.
 
-Referências: [Chrome Identity API](https://developer.chrome.com/docs/extensions/reference/api/identity) e [YouTube Analytics API — Authorization](https://developers.google.com/youtube/analytics).
+Referências: [Google OAuth — tipos de cliente e apps instalados](https://developers.google.com/identity/protocols/oauth2), [Chrome Identity API](https://developer.chrome.com/docs/extensions/reference/api/identity), [MDN identity.launchWebAuthFlow](https://developer.mozilla.org/docs/Mozilla/Add-ons/WebExtensions/API/identity/launchWebAuthFlow) e [políticas OAuth do Google](https://developers.google.com/identity/protocols/oauth2/policies).
 
-### 21.9. Testes de extensão: Chromium e Firefox separadamente
+### 21.9. Testes separados por navegador
 
-Playwright continua útil para testes de interface e fluxos em Chromium. Entretanto, não presumir que o fluxo oficial de carregamento de extensões do Playwright para Chromium seja equivalente ou suporte carregar a extensão Firefox da mesma forma.
-
-Manter:
-- testes unitários e de domínio independentes do navegador;
-- testes de integração e extensão em Chromium com Playwright;
-- uma estratégia separada e verificável para Firefox, com testes automatizados quando a ferramenta suportar o cenário e testes manuais documentados para o que não suportar;
-- uma matriz de aceite real por navegador, incluindo painel, permissões, mensagens, persistência, OAuth e navegação SPA.
-
-Uma build bem-sucedida não comprova compatibilidade funcional.
+Manter testes unitários de domínio independentes do navegador; testes de extensão em Chromium com Playwright quando suportados; e estratégia própria para Firefox, automatizada quando viável e complementada por testes manuais documentados. A matriz deve cobrir painel, permissões, mensagens, persistência, coleta SPA, suspensão/reinício e OAuth. Build bem-sucedido não comprova compatibilidade funcional.
 
 Referência: [Playwright — Chrome extensions](https://playwright.dev/docs/chrome-extensions).
 
-### 21.10. Entrega incremental sem abandonar a arquitetura completa
+### 21.10. Escopo incremental sem abandonar o produto
 
-Classificar recursos em essenciais para o MVP, segunda etapa e evolução futura. Isso reduz risco e permite entregar valor em cada incremento, mas não autoriza remover do planejamento as capacidades centrais aprovadas para o Sherlock Tube.
-
-Começar com um fluxo vertical funcional e pequeno: detectar contexto, coletar dados públicos disponíveis, exibir no painel e salvar somente após confirmação. Integrar um provedor de IA inicialmente, mantendo contratos para expansão multiprovedor. Implementar os demais módulos quando houver caso de uso, testes e dependências atendidas.
+Começar por um fluxo vertical pequeno e utilizável: detectar contexto, coletar dados públicos disponíveis, exibir no painel e salvar somente após confirmação. Isso não autoriza remover do planejamento as capacidades aprovadas do Sherlock Tube. Cada etapa deve entregar valor testável, com dependências e limitações registradas.
 
 ### 21.11. Modelo de ameaças e fronteiras de credenciais
 
-Documentar e testar pelo menos estas fronteiras:
+Tratar páginas, comentários, descrições e transcrições como entradas externas não confiáveis. Validar formato, origem e autorização de mensagens entre contextos. Content scripts não recebem chaves ou tokens. Segredos não aparecem em logs, mensagens de erro, telemetria, exportações ou backups. IndexedDB e storage da extensão não são cofres contra malware ou acesso local privilegiado.
 
-- páginas e conteúdo do YouTube são entradas externas não confiáveis;
-- content scripts devem receber somente os dados necessários e não podem acessar chaves ou tokens;
-- mensagens entre content script, painel e background precisam de validação de origem, formato, tipo e autorização;
-- credenciais não podem aparecer em logs, mensagens de erro, telemetria, exportações ou backups sem proteção;
-- chaves e tokens devem ser acessados apenas pelo menor conjunto possível de módulos;
-- armazenamento local do navegador não é um cofre e não protege contra malware, comprometimento do perfil do navegador ou acesso local com privilégios suficientes;
-- backup deve ser criptografado antes de sair do dispositivo e a senha deve ser independente da conta de nuvem.
+Exportações JSON/CSV e backups, inclusive criptografados, **excluem por padrão todas as chaves de API, tokens OAuth, refresh tokens, códigos de autorização, client secrets e material criptográfico de desbloqueio**. Podem conter somente metadados não secretos de provedores. Após importar/restaurar, o usuário deve inserir chaves novamente e reconectar contas. Nunca exportar tokens OAuth. A criptografia do backup protege o conteúdo transportado/armazenado contra leitura sem senha; não protege contra comprometimento do navegador enquanto o usuário está autenticado.
 
-A implementação deve declarar claramente o que protege e o que não protege. Não prometer segurança absoluta para segredos armazenados em uma extensão executada no dispositivo do usuário.
 
-### 21.12. Sequência de implementação revisada
 
-A sequência abaixo substitui a ordem anterior das Fases 1–8 quando houver conflito:
+### 21.13. Critérios de aceite da arquitetura
 
-**Etapa 0 — Prova de compatibilidade e riscos críticos**
-- Builds mínimas Chrome/Firefox e prova real dos painéis laterais.
-- Comunicação entre content script, background e painel.
-- IndexedDB mínimo e cache de sessão descartável.
-- Detecção SPA básica.
-- Prova de conceito OAuth/redirect nos dois navegadores, sem implementar Analytics completo.
-- Testes de carregamento, suspensão/reinício e recuperação do estado.
+A arquitetura somente será considerada validada com evidência reproduzível de:
+1. builds e painéis funcionais nos dois navegadores;
+2. coleta parcial sem dependência da visibilidade do painel e sem persistência;
+3. coleta completa solicitada pela UI ao ser montada;
+4. cache separado, limitado, expirável e descartável;
+5. estado transitório da UI em React e dados duráveis em IndexedDB;
+6. salvamento pequeno transacional e operação volumosa recuperável em jobs;
+7. ausência de rede, mensageria ou espera externa dentro de transações;
+8. histórico sem precisão inventada e idempotência por operação;
+9. exportação/importação JSON com validação e confirmação;
+10. prova OAuth por navegador e ausência de segredos em content scripts, logs, exportações e backups.
 
-**Etapa 1 — Coleta pública mínima e painel vertical**
-- Detectar vídeo/canal e outros contextos prioritários.
-- Coletar campos públicos realmente disponíveis.
-- Exibir contexto e estados de indisponibilidade.
-- Manter coleta temporária e coleta parcial em segundo plano.
+Até a validação, WXT, React, Dexie e demais escolhas continuam recomendações sujeitas ao protótipo.
 
-**Etapa 2 — Banco, salvamento e histórico**
-- Persistência explícita com janela de seleção e confirmação.
-- IDs estáveis, atualização sem duplicar entidades.
-- Histórico com `observedAt`, `savedAt` e `operationId`.
-- Jobs recuperáveis para operações volumosas.
-- Exportação/importação local simples em formato documentado, se couber no incremento.
-
-**Etapa 3 — Painel contextual completo**
-- Grade de ferramentas, configurações e navegação de módulos.
-- Pesquisa, playlists, Shorts e fluxos de seleção.
-- Transcrições e comentários somente com fontes verificadas e disponibilidade explícita.
-
-**Etapa 4 — YouTube Data API v3**
-- Chave configurada pelo usuário.
-- Orçamento por endpoint, paginação, cache, estimativa e alertas.
-- Consultas somente por ação explícita.
-
-**Etapa 5 — Análises e agente IA**
-- Cálculos determinísticos no código.
-- Interpretação e planejamento pela IA.
-- Um provedor inicial, com arquitetura extensível e limites/fallbacks controlados.
-
-**Etapa 6 — YouTube Analytics OAuth**
-- Implementar após a prova de conceito da Etapa 0 e validação de políticas, escopos e redirecionamentos.
-- Consultas privadas apenas para o canal autorizado e mediante ação explícita.
-
-**Etapa 7 — Backup e restauração**
-- Exportação, criptografia, Google Drive/Dropbox, integridade e retenção segura.
-- Restauração nunca sobrescreve o banco sem confirmação.
-
-**Etapa 8 — Estabilização e distribuição**
-- Matriz de compatibilidade, testes, acessibilidade, documentação, privacidade e publicação.
-
-Cada etapa deve terminar com critérios de aceite e uma versão utilizável. A implementação pode ajustar a sequência diante de evidência técnica, registrando a justificativa e preservando as regras de produto.
-
-### 21.13. Critérios mínimos para considerar a arquitetura validada
-
-A arquitetura só deve ser considerada validada após evidência reproduzível de:
-1. builds e painéis funcionais em Chrome e Firefox;
-2. coleta parcial com painel fechado sem persistência;
-3. coleta completa ao abrir o painel, sem chamadas de API não solicitadas;
-4. cache descartável e independente do banco;
-5. salvamento confirmado, sem duplicação de entidades;
-6. histórico correto para operações distintas e idempotência para repetição da mesma operação;
-7. recuperação de jobs após suspensão/reinício;
-8. prova de conceito OAuth nos dois navegadores;
-9. testes independentes para Chromium e Firefox;
-10. ausência de credenciais em content scripts, logs e artefatos públicos.
-
-Até essa validação, WXT, React, Dexie e demais escolhas permanecem recomendações técnicas sujeitas a evidência do protótipo.
