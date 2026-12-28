@@ -101,7 +101,7 @@ A aplicação deve ser dividida em camadas com contratos explícitos:
                               │
 ┌─────────────────────────────▼──────────────────────────────┐
 │                  Camada de armazenamento                   │
-│ Cache temporário de sessão │ IndexedDB persistente          │
+│ NavigationCache em memória │ IndexedDB persistente          │
 └────────────────────────────────────────────────────────────┘
 ```
 
@@ -134,17 +134,17 @@ O detector precisa lidar com navegação SPA do YouTube, em que a URL muda sem r
 
 ### 5.2. Coleta parcial em segundo plano
 
-Com o painel fechado:
+A coleta parcial deve funcionar independentemente da visibilidade do painel:
 
 - identificar o tipo de página e o ID público quando disponível;
 - extrair um conjunto pequeno de metadados e métricas visíveis;
 - não abrir diálogos nem iniciar chamadas às APIs oficiais;
 - não gravar nas tabelas persistentes;
-- guardar somente o estado temporário necessário à sessão.
+- encaminhar os dados temporários ao serviço único `NavigationCache`, sem criar cópias persistentes.
 
 ### 5.3. Coleta completa com painel aberto
 
-Quando o painel for aberto:
+Quando a interface do painel for montada, ela solicita ao content script uma coleta mais completa do contexto atual. Não é necessário que o background descubra ou mantenha um indicador global de painel aberto:
 
 - solicitar ao content script uma coleta mais completa do contexto atual;
 - extrair os campos públicos disponíveis no DOM, no conteúdo renderizado e nas interfaces acessíveis do player;
@@ -156,19 +156,18 @@ A coleta não deve depender de endpoints internos não documentados como infraes
 
 ### 5.4. Cache temporário
 
-Manter um cache de sessão separado do banco persistente. Preferir memória quando suficiente; se a coordenação entre contextos exigir armazenamento temporário de extensão, usar um mecanismo de sessão com expiração e limpeza explícitas.
+O único mecanismo lógico de cache é o serviço `NavigationCache`, executado em memória no background/service worker. Não usar `storage.session`, IndexedDB ou qualquer segundo repositório para cache. O serviço oferece uma API única aos demais contextos e mantém os payloads temporários centralizados.
 
-O cache deve:
+O serviço deve:
+- limitar o total a **32 MiB**, cada item a **2 MiB** e o conjunto ativo a **200 itens**;
+- aplicar TTL inicial de **5 minutos**;
+- usar chave composta por tipo de entidade, ID externo, aba/contexto e versão do coletor;
+- registrar `collectedAt`, campos presentes e expiração;
+- descartar itens expirados primeiro e aplicar LRU quando atingir qualquer limite;
+- rejeitar item acima do limite sem truncá-lo silenciosamente;
+- apagar todo o conteúdo ao suspender/reiniciar o service worker, tratando isso como perda aceitável de cache e refazendo a coleta sob demanda.
 
-- ter TTL configurável internamente e limites de tamanho;
-- usar chave composta por tipo de entidade, ID e contexto relevante;
-- registrar quando foi coletado e quais campos estavam presentes;
-- invalidar ou atualizar dados vencidos;
-- nunca ser tratado como histórico;
-- nunca ser incluído em backup como dado salvo pelo usuário;
-- ser descartável sem afetar o acervo persistente.
-
-Os valores iniciais de TTL e limites devem ser definidos por benchmark, não arbitrados sem medição.
+Esses limites são guardrails internos iniciais, não quotas do navegador. Benchmarks podem reduzi-los; qualquer aumento exige medição de memória e teste nos dois navegadores. A perda do cache nunca pode afetar dados salvos, histórico ou jobs persistidos.
 
 ## 6. Consultas às APIs oficiais
 
@@ -500,19 +499,11 @@ Referências: [Chrome Side Panel API](https://developer.chrome.com/docs/extensio
 
 ### 21.2. Cache temporário: mecanismo, limites e descarte
 
-O cache é um subsistema efêmero e **não integra o IndexedDB, o esquema lógico do banco, o histórico nem o backup**.
+O único mecanismo lógico de cache é `NavigationCache`, serviço em memória no background/service worker. Não usar `storage.session`, IndexedDB ou qualquer segundo repositório para cache.
 
-Política inicial de implementação:
-- Usar memória do contexto que consome o dado para payloads transitórios; não replicar o mesmo payload em todos os contextos.
-- Usar `storage.session` somente para metadados pequenos que precisem atravessar contextos ou sobreviver à recriação de um contexto, nunca como depósito de DOM completo, comentários ou transcrições.
-- Aplicar limite interno agregado de **8 MiB** para dados serializados em `storage.session`, com **256 KiB por registro**.
-- Aplicar limite agregado de **32 MiB** para payloads em memória, **2 MiB por item** e no máximo **200 itens** no cache ativo.
-- Aplicar TTL inicial de **5 minutos** aos dados de contexto de navegação. Dados incompletos ou substituídos podem ser descartados antes.
-- Usar chave por tipo de entidade, ID externo, aba/contexto e versão do coletor; registrar `collectedAt`, campos presentes e expiração.
-- Usar descarte LRU quando qualquer limite for atingido. Itens expirados são removidos antes da admissão de novos itens.
-- Se o item exceder o limite, não truncar silenciosamente: mantê-lo apenas no contexto consumidor enquanto necessário ou informar que não foi armazenado em cache.
+Limites iniciais: **32 MiB** no total, **2 MiB** por item, **200 itens** e TTL de **5 minutos**. O serviço registra chave, origem, instante de coleta, campos presentes e expiração; remove expirados primeiro e aplica LRU ao atingir limites. Itens acima dos limites são rejeitados sem truncamento silencioso.
 
-Esses números são limites conservadores do produto, não quotas garantidas pelas APIs. O benchmark pode reduzi-los; aumentá-los exige medir consumo, validar os limites de cada navegador e atualizar esta decisão. O limite de `storage.session` deve permanecer abaixo do teto documentado pelo navegador-alvo.
+Quando o service worker é suspenso ou reiniciado, o cache desaparece. Essa perda é intencional: a extensão refaz a coleta sob demanda. O cache nunca contém estado essencial, histórico ou dados salvos. Os limites são guardrails internos; benchmarks podem reduzi-los, e qualquer aumento exige medição de memória e testes em Chrome e Firefox.
 
 ### 21.3. Estado do painel e fonte da verdade
 
@@ -525,7 +516,7 @@ Responsabilidades:
 - **Jobs persistidos:** fonte de verdade apenas para tarefas que precisem ser retomadas após suspensão/reinício.
 - **Adaptador de painel do navegador:** controla abertura/configuração e, quando a API oferecer, consulta ou recebe eventos de visibilidade. Esse sinal serve apenas como otimização; nunca como pré-condição de coleta, persistência ou consistência.
 
-No Chrome, `sidePanel.onOpened` e `onClosed` dependem da versão da API (documentadas a partir do Chrome 141 e 142, respectivamente). No Firefox, `sidebarAction.isOpen()` permite consultar a visibilidade. Para versões sem sinal equivalente, não inventar evento nem manter heartbeat/lease próprio: a UI solicita a coleta completa ao montar e a coleta parcial continua independente. Após reinício do service worker, a UI reenvia o contexto quando necessário; nenhum estado essencial depende da memória do worker.
+No Chrome, `sidePanel.onOpened` e `onClosed` dependem da versão da API (documentadas a partir do Chrome 141 e 142, respectivamente). No Firefox, `sidebarAction.isOpen()` permite consultar a visibilidade. Esses sinais podem otimizar a experiência, mas não controlam a coleta. Não criar heartbeat/lease próprio. Após reinício do service worker, a UI solicita novamente o contexto; o cache é perdido e reconstruído sob demanda.
 
 Referências: [Chrome Side Panel API — Events](https://developer.chrome.com/docs/extensions/reference/api/sidePanel#events) e [MDN sidebarAction.isOpen](https://developer.mozilla.org/docs/Mozilla/Add-ons/WebExtensions/API/sidebarAction/isOpen).
 
