@@ -37,8 +37,16 @@ jobs:
       - name: Check TypeScript
         run: npm run typecheck
 
-      - name: Build Chromium extension
-        run: npm run build
+      - name: Package Chromium extension
+        run: npm run zip
 
-      - name: Build Firefox extension
-        run: npm run build:firefox
+      - name: Package Firefox extension
+        run: npm run zip:firefox
+
+      - name: Upload browser builds
+        uses: actions/upload-artifact@v4
+        with:
+          name: sherlock-tube-browser-builds
+          path: .output/*.zip
+          if-no-files-found: error
+          retention-days: 14
