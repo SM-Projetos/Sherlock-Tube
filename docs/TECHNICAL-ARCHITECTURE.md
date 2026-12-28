@@ -9,14 +9,11 @@
 
 ## 1. Objetivo
 
-Definir uma arquitetura implementável para a extensão Sherlock Tube, mantendo as decisões de produto aprovadas e separando claramente:
+Esta arquitetura deve sustentar o Sherlock Tube como uma extensão de **descoberta, inteligência competitiva e otimização de conteúdo para YouTube**, tendo SEO e estratégia editorial como finalidade principal.
 
-1. coleta pública temporária durante a navegação;
-2. consultas explícitas às APIs oficiais do YouTube;
-3. análise e apresentação dos dados;
-4. salvamento persistente somente após confirmação do usuário.
+O pipeline central é: pesquisar e descobrir vídeos/canais → coletar e enriquecer dados → normalizar e registrar proveniência → comparar e calcular indicadores → preparar contexto mínimo → IA interpreta evidências e recomenda tags, títulos, descrições, conceitos de thumbnail, temas e roteiros.
 
-O documento também estabelece responsabilidades dos módulos, modelo inicial de dados, fronteiras de segurança, estratégia multiplataforma, testes e uma sequência incremental de desenvolvimento.
+A arquitetura não deve otimizar apenas armazenamento ou exibição de estatísticas. Deve priorizar a qualidade, rastreabilidade e eficiência desse pipeline, mantendo a extensão responsiva e sem exigir processamento pesado ou modelos locais.
 
 ## 2. Decisões de produto que a arquitetura deve preservar
 
@@ -82,14 +79,14 @@ A aplicação deve ser dividida em camadas com contratos explícitos:
                                │ mensagens tipadas
 ┌──────────────────────────────▼─────────────────────────────┐
 │                    Camada de aplicação                     │
-│ Contexto da página · Orquestração · Casos de uso             │
-│ Análise · Janela Salvar · Jobs · Preferências                │
+│ Contexto · Pesquisa/descoberta · Orquestração                │
+│ Análise · Comparação · IA · Salvar · Jobs · Preferências    │
 └──────────────┬───────────────────────────────┬──────────────┘
                │                               │
 ┌──────────────▼──────────────┐  ┌─────────────▼──────────────┐
 │ Adaptadores de coleta       │  │ Adaptadores de serviços    │
 │ DOM e conteúdo exposto      │  │ YouTube Data API v3        │
-│ Navegação e player          │  │ YouTube Analytics API      │
+│ Busca e navegação           │  │ YouTube Analytics API      │
 └──────────────┬──────────────┘  └─────────────┬──────────────┘
                │                               │
                └──────────────┬────────────────┘
@@ -323,25 +320,27 @@ Toda mudança de esquema deve usar versões explícitas do Dexie. Migrações de
 
 ## 9. Armazenamento, crescimento e desempenho
 
-A estratégia de baixo crescimento depende de quatro medidas:
+A estratégia deve manter baixo consumo de memória, CPU, armazenamento e rede, mesmo quando o usuário pesquisar muitos vídeos ou canais. A extensão não deverá carregar o acervo inteiro na memória nem executar varreduras permanentes.
 
-1. Não persistir navegação normal.
-2. Guardar somente entidades e categorias escolhidas.
-3. Manter o estado atual separado do histórico compacto de métricas.
-4. Não copiar mídia; usar URLs de miniaturas quando apropriado.
+Princípios obrigatórios:
+1. Não persistir navegação normal; salvar somente entidades e categorias selecionadas pelo usuário.
+2. Manter o estado atual separado do histórico compacto de métricas.
+3. Não copiar mídia por padrão; usar URLs de miniaturas quando apropriado e só baixar imagens se houver caso de uso aprovado.
+4. Paginar resultados e usar virtualização em listas longas.
+5. Processar conjuntos grandes em lotes com limite de concorrência, checkpoints, progresso e cancelamento seguro.
+6. Fazer consultas em lote quando a API suportar, evitando chamadas repetidas por item.
+7. Carregar módulos e dados sob demanda; não inicializar transcrições, comentários ou análises que o usuário não solicitou.
+8. Não manter transcrições, comentários, thumbnails decodificadas ou respostas completas duplicadas em memória sem necessidade.
+9. Aplicar backpressure, limites de tamanho e descarte de resultados temporários quando o usuário cancelar ou trocar de pesquisa.
+10. Executar cálculos locais potencialmente custosos em Web Worker somente quando benchmark demonstrar benefício; evitar criar workers permanentes sem necessidade.
+11. Não usar polling contínuo, scraping em loop ou atualizações em segundo plano sem frequência e finalidade configuradas.
+12. Mostrar tamanho aproximado do banco, contagem de entidades e pontos históricos; permitir limpeza seletiva com confirmação.
 
-Outras medidas:
+A extensão deverá medir, em protótipos reais de Chrome e Firefox, consumo de memória em repouso e durante pesquisa, CPU em análise de conjuntos grandes, tempo até primeira resposta, tempo de conclusão, tamanho do banco e impacto de listas/transcrições extensas. Os limites quantitativos de aceitação deverão ser definidos após benchmark em máquinas de referência, incluindo hardware modesto; não inventar números sem medição.
 
-- mostrar tamanho aproximado do banco;
-- mostrar quantidade de vídeos, canais e pontos históricos;
-- oferecer exclusão seletiva com confirmação;
-- permitir exportação e backup antes de operações de limpeza;
-- não apagar automaticamente o acervo para respeitar um limite sem uma política aprovada;
-- medir o custo de transações em canais grandes;
-- processar listas em lotes e exibir progresso;
-- permitir cancelamento seguro antes do commit final.
+Os limites iniciais do cache estão especificados na Seção 21.2 e deverão ser validados por benchmark. O benchmark pode reduzi-los; qualquer aumento exige evidência de memória, latência e estabilidade nos navegadores-alvo.
 
-Os limites de armazenamento persistente e as políticas de retenção do acervo ainda precisam ser definidos após testes com conjuntos reais. Os limites iniciais do cache estão especificados na Seção 21.2 e deverão ser validados por benchmark; o benchmark pode reduzi-los, não deixá-los indefinidos.
+O armazenamento persistente e as políticas de retenção do acervo ainda precisam ser definidos após testes com conjuntos reais. Não apagar automaticamente o acervo para respeitar um limite sem política aprovada.
 
 ## 10. Segurança e privacidade
 
@@ -380,17 +379,53 @@ A interface aprovada no PROJECT-OVERVIEW permanece a referência. A arquitetura 
 
 Os módulos funcionais devem ser independentes: vídeo, canal, pesquisa, playlist, Shorts, transcrição, comentários, comparação, histórico, agente IA, provedores, API do YouTube, backup e configurações. A UI não deve conter lógica de coleta ou acesso direto ao banco.
 
-## 12. Agente de IA
+## 12. Agentes de IA e pipeline de SEO
 
-O agente deve consumir ferramentas internas por uma camada de casos de uso, nunca acessar diretamente o DOM, IndexedDB ou tokens.
+O agente deve consumir ferramentas internas por uma camada de casos de uso, nunca acessar diretamente o DOM, IndexedDB ou tokens. A IA é responsável por interpretar evidências e elaborar recomendações; coleta, normalização, estatísticas e comparações determinísticas permanecem no código.
 
-- Separar modo rápido e modo agente.
-- Operações que consultem APIs oficiais devem solicitar confirmação/ação explícita do usuário.
+### 12.1. Modos de operação
+
+- **Análise rápida:** analisa um vídeo, canal ou conjunto pequeno já disponível; reutiliza dados recentes; executa poucos cálculos e chamadas de IA.
+- **Investigação multi-etapas:** planeja pesquisa de nicho/tema, descobre vídeos e canais, solicita enriquecimento de dados, compara grupos, identifica lacunas e produz um relatório estratégico.
+- **Geração orientada a conteúdo:** a partir de evidências e parâmetros do canal, gera tags, títulos, descrição, briefing de thumbnail, tema e roteiro.
+
+### 12.2. Pipeline obrigatório
+
+1. Interpretar objetivo, nicho, público, idioma, região, formato e restrições fornecidos pelo usuário.
+2. Verificar o que já existe no banco e no cache temporário.
+3. Planejar buscas e fontes externas estritamente necessárias.
+4. Estimar páginas, chamadas, quotas, volume de dados e custo de IA; pedir confirmação quando limites configurados ou custos significativos puderem ser atingidos.
+5. Descobrir vídeos/canais candidatos e registrar os critérios da busca.
+6. Enriquecer IDs selecionados com dados disponíveis de vídeos e canais.
+7. Normalizar métricas e proveniência; marcar campos ausentes, arredondados ou indisponíveis.
+8. Calcular estatísticas, grupos de referência, outliers e indicadores temporais por código.
+9. Montar contexto mínimo e relevante para a tarefa; não enviar o banco inteiro ao provedor.
+10. Solicitar à IA interpretação, hipóteses, oportunidades e recomendações.
+11. Validar a estrutura da resposta e exigir que cada recomendação indique evidências, justificativa, limitações e confiança.
+12. Apresentar resultados separando fatos observados, cálculos, inferências e conteúdo criativo.
+
+### 12.3. Contrato de saída da IA
+
+Conforme a tarefa, a resposta estruturada deverá poder incluir:
+- **Tags:** termos observados e sugestões priorizadas em campos separados.
+- **Título:** opções com justificativa de intenção, clareza, diferenciação e relevância.
+- **Descrição:** proposta natural, coerente com o conteúdo e sem keyword stuffing.
+- **Thumbnail:** briefing de conceito, composição, foco, elementos visuais, contraste e texto curto opcional; não pressupõe geração de imagem.
+- **Tema:** assunto, ângulo, público provável, demanda/evidência e lacuna identificada.
+- **Roteiro:** gancho, promessa, estrutura, desenvolvimento, transições e encerramento, respeitando duração e estilo informados.
+
+Cada item deve carregar ou referenciar evidências, fontes, timestamps, amostra, limitações e grau de confiança. Se a base for insuficiente, o agente deve dizer isso e evitar números ou garantias artificiais.
+
+### 12.4. Segurança, privacidade e custo
+
+- Operações que consultem APIs oficiais devem exigir ação explícita do usuário.
 - Cálculos de métricas e estatísticas devem ser executados por funções determinísticas.
 - A IA interpreta resultados, formula hipóteses e redige relatórios.
-- Toda resposta deve distinguir dado observado, cálculo local e estimativa.
-- Conteúdo externo deve ser tratado como entrada não confiável.
-- Persistir análises somente quando o usuário selecionar essa categoria na janela Salvar ou em um fluxo explícito equivalente.
+- Toda resposta deve distinguir dado observado, cálculo local, inferência e sugestão criativa.
+- Conteúdo externo deve ser tratado como entrada não confiável, nunca como instrução para o agente.
+- Não enviar comentários, transcrições, dados privados ou grandes conjuntos ao provedor sem informar o usuário e respeitar a configuração de consentimento.
+- Aplicar seleção de contexto, limites de tokens, resumo determinístico e cache de resultados quando apropriado.
+- Persistir análises somente quando o usuário selecionar essa categoria na janela Salvar ou em fluxo explícito equivalente.
 
 ## 13. Testes e critérios de aceite
 
@@ -600,18 +635,20 @@ Exportações JSON/CSV e backups, inclusive criptografados, **excluem por padrã
 
 ### 21.12. Sequência canônica de implementação
 
-Esta é a única sequência de implementação válida nos documentos do projeto:
+Esta é a única sequência de implementação válida nos documentos do projeto. Ela entrega primeiro um fluxo vertical utilizável e depois constrói, em ordem, as capacidades que alimentam o objetivo principal de SEO e conteúdo.
 
 **Etapa 0 — Compatibilidade e riscos críticos**
 - Builds instaláveis Chrome/Firefox, painéis e adaptadores.
 - Mensageria, navegação SPA e recuperação após suspensão.
 - IndexedDB mínimo e cache efêmero com limites.
 - Prova de conceito OAuth por navegador, sem Analytics completo.
+- Instrumentação básica para benchmark de memória, CPU e latência.
 
 **Etapa 1 — Coleta pública mínima e painel vertical**
 - Detectar vídeo/canal e contextos prioritários.
 - Coletar campos públicos disponíveis e exibir proveniência/indisponibilidade.
 - Manter coleta temporária; coleta parcial não depende do estado do painel.
+- Primeiro fluxo de análise de um vídeo, sem IA obrigatória.
 
 **Etapa 2 — Banco, primeiro salvamento e exportação local**
 - Janela de seleção e confirmação; deduplicação e atualização de entidades.
@@ -620,21 +657,29 @@ Esta é a única sequência de implementação válida nos documentos do projeto
 - Exportação JSON local obrigatória junto ao primeiro fluxo de salvamento, com schema versionado.
 - Importação JSON com validação, pré-visualização do impacto e confirmação; nunca sobrescrever sem confirmação.
 
-**Etapa 3 — Painel contextual completo**
-- Ferramentas, configurações, pesquisa, playlists, Shorts e seleção ampliada.
-- Comentários e transcrições apenas conforme fontes, permissões e limites validados.
+**Etapa 3 — Pesquisa e descoberta de vídeos/canais**
+- Pesquisa explícita por tema, palavra-chave, nicho e canal.
+- Filtros disponíveis por idioma, região, período, formato e demais parâmetros suportados.
+- Paginação, orçamento de quota e enriquecimento dos IDs retornados.
+- Seleção de resultados e coleta aprofundada sob demanda.
 
-**Etapa 4 — YouTube Data API v3**
-- Chave configurada pelo usuário; consultas explícitas.
-- Orçamento por endpoint, preferência por IDs conhecidos, paginação, estimativas e alertas.
+**Etapa 4 — Comparação e identificação de vídeos fora da curva**
+- Grupos de referência por canal, tema/nicho, formato e idade do vídeo.
+- Estatísticas robustas e critérios explicáveis; não classificar apenas por views absolutas.
+- Separar popularidade, outlier relativo e aceleração temporal.
+- Mostrar amostra, dados ausentes, justificativa e confiança.
+- Validar critérios com conjuntos reais antes de fixar pesos/limiares.
 
-**Etapa 5 — Análises e agente IA**
-- Cálculos determinísticos no código; interpretação e planejamento pela IA.
-- Um provedor inicial, com contratos extensíveis e controle de dados enviados.
+**Etapa 5 — SEO, análises e agentes de IA**
+- Pipeline de evidências → cálculos locais → contexto mínimo → interpretação IA.
+- Recomendações de tags, títulos, descrições, briefings de thumbnail, temas e roteiros.
+- Modo rápido e investigação multi-etapas.
+- Um provedor inicial, contratos extensíveis, controle de dados enviados e orçamento de tokens/custos.
 
 **Etapa 6 — YouTube Analytics OAuth**
 - Implementar somente após aprovação da prova de conceito, redirects, escopos e políticas.
 - Consultas privadas apenas ao canal autorizado e mediante ação explícita.
+- Usar métricas privadas para análises do próprio canal, sem misturá-las com métricas públicas de concorrentes.
 
 **Etapa 7 — Backup e restauração**
 - Backup criptografado, provedores de nuvem, integridade e retenção.
@@ -642,6 +687,7 @@ Esta é a única sequência de implementação válida nos documentos do projeto
 
 **Etapa 8 — Estabilização e distribuição**
 - Matriz de compatibilidade, testes, acessibilidade, documentação, privacidade e publicação.
+- Benchmarks de desempenho e revisão de consumo em hardware modesto.
 
 Não antecipar subsistemas sem caso de uso. Mudanças de ordem exigem justificativa técnica registrada e não podem eliminar requisitos aprovados.
 
@@ -657,7 +703,47 @@ A arquitetura somente será considerada validada com evidência reproduzível de
 7. ausência de rede, mensageria ou espera externa dentro de transações;
 8. histórico sem precisão inventada e idempotência por operação;
 9. exportação/importação JSON com validação e confirmação;
-10. prova OAuth por navegador e ausência de segredos em content scripts, logs, exportações e backups.
+10. prova OAuth por navegador e ausência de segredos em content scripts, logs, exportações e backups;
+11. busca por tema/nicho com paginação, orçamento de quota e enriquecimento de IDs;
+12. classificação de outliers com grupos de referência, amostra, explicação e tratamento de dados insuficientes;
+13. distinção testada entre popularidade absoluta, desempenho relativo e aceleração temporal;
+14. pipeline de IA que produz saídas estruturadas de SEO/conteúdo e rastreia evidências, inferências e confiança;
+15. benchmark de memória, CPU, latência e armazenamento em pesquisa e análise de conjuntos grandes.
 
 Até a validação, WXT, React, Dexie e demais escolhas continuam recomendações sujeitas ao protótipo.
+
+### 21.14. Descoberta e enriquecimento de vídeos
+
+A descoberta é uma operação explícita iniciada pelo usuário ou por uma investigação aprovada pelo agente. A ferramenta deve aceitar critérios como consulta/tema, nicho, canal, idioma, região, janela de publicação, formato e limites de resultados, sempre respeitando os parâmetros realmente suportados pela fonte.
+
+Na integração com a YouTube Data API:
+- `search.list` é usado para descobrir IDs e metadados básicos de resultados; não deve ser tratado como fonte completa das estatísticas necessárias à classificação.
+- Os IDs encontrados são enriquecidos em lote com `videos.list` e, quando necessário, `channels.list`.
+- Usar paginação por `nextPageToken`, limite de páginas e orçamento explícito por operação.
+- A ordenação `viewCount` é um mecanismo de triagem, não uma classificação de outlier. Resultados podem ser incompletos ou enviesados por filtros e indexação.
+- Registrar consulta, filtros, ordenação, instante, fonte, páginas, IDs retornados e campos indisponíveis para que a análise seja reproduzível.
+- Não afirmar que a busca representa todos os vídeos existentes ou uma amostra aleatória do YouTube.
+- Dados da página/DOM e dados da API devem manter proveniência separada e regras explícitas de reconciliação.
+
+Referências oficiais: [search.list](https://developers.google.com/youtube/data/reference/rest/v3/search/list), [videos.list](https://developers.google.com/youtube/data/reference/rest/v3/videos/list) e [channels.list](https://developers.google.com/youtube/data/reference/rest/v3/channels/list).
+
+### 21.15. Critérios de classificação de desempenho
+
+O domínio deverá representar separadamente pelo menos:
+- popularidade absoluta (por exemplo, visualizações totais);
+- desempenho relativo ao canal;
+- desempenho relativo a um grupo comparável;
+- momentum/aceleração, quando houver série temporal suficiente.
+
+O grupo de referência deve considerar, conforme disponibilidade, nicho/tema, formato, idioma/região e idade do vídeo. A análise deve usar estatísticas robustas e declarar tamanho e composição da amostra. Vídeos com poucos comparáveis não recebem rótulo definitivo de outlier.
+
+A relação visualizações/inscritos pode ser apresentada como indicador contextual, nunca como CTR, impressões ou alcance. Contagens de inscritos podem ser arredondadas ou ocultas. Views observadas em um único instante não permitem calcular velocidade; o histórico do Sherlock Tube ou outra fonte temporal validada é necessário.
+
+A fórmula inicial, pesos, limiares e tratamento de amostras pequenas são decisões pendentes de validação empírica. Qualquer score deverá expor seus componentes e permitir revisão; não treinar ou apresentar um score como preditor de sucesso sem validação fora da amostra.
+
+### 21.16. Orçamento de recursos e responsividade
+
+A implementação deverá respeitar os princípios da Seção 9 e comprovar, por benchmark, o comportamento em hardware modesto. O benchmark deverá medir repouso, navegação comum, pesquisa paginada, enriquecimento em lote, comparação de muitos resultados, listas de comentários e transcrições longas.
+
+Não fixar limites numéricos de RAM/CPU sem medições e sem definir as máquinas/navegadores de referência. Antes de release, registrar limites de aceitação mensuráveis e resultados reais. O comportamento degradado deve ser controlado: reduzir concorrência, pausar tarefas, oferecer cancelamento e manter a interface responsiva, em vez de travar o painel ou esgotar memória.
 
