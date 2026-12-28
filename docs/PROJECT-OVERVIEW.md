@@ -225,20 +225,20 @@ O módulo deverá obter e exibir a **transcrição completa** do vídeo em uma c
 O módulo deverá permitir:
 - Ativar ou desativar o recurso.
 - Selecionar e salvar o idioma preferencial.
-- Definir se a obtenção da transcrição será automática quando um vídeo for identificado.
+- Definir se a obtenção temporária da transcrição será automática quando um vídeo for identificado.
 - Preservar e exibir os timestamps associados a cada trecho, quando fornecidos pela fonte.
 - Selecionar e copiar manualmente qualquer parte do texto.
 - Usar um botão **Copiar transcrição completa**, que copia o texto e os timestamps.
 - Consultar o texto em uma caixa com rolagem vertical independente.
-- Armazenar transcrições localmente para pesquisas, dossiês, resumos e análises.
+- Permitir incluir transcrições na janela **Salvar**; elas somente serão persistidas quando o usuário as selecionar e confirmar o salvamento.
 
 Fluxo esperado:
 1. O usuário abre um vídeo no YouTube.
-2. A extensão identifica o vídeo e consulta o banco local.
+2. A extensão identifica o vídeo e verifica o cache temporário da sessão e, quando aplicável, o acervo que o usuário já salvou.
 3. Verifica as faixas de legenda/transcrição acessíveis.
 4. Prioriza o idioma configurado e apresenta alternativas disponíveis quando necessário.
-5. Obtém o texto completo e os timestamps disponíveis.
-6. Exibe a transcrição na seção própria do painel lateral.
+5. Obtém temporariamente o texto completo e os timestamps disponíveis.
+6. Exibe a transcrição na seção própria do painel lateral; a persistência depende da seleção e confirmação na janela **Salvar**.
 
 **Não implementar:** sincronização com o player, destaque automático da fala atual, rolagem automática conforme o vídeo avança, acompanhamento em tempo real ou clique em timestamp para comandar o player.
 
@@ -442,11 +442,9 @@ O cache utilizado para navegação e exibição deverá ser separado das tabelas
 
 ### 7.5. Miniaturas
 
-### 7.6. Miniaturas
-
 A estratégia preferencial será armazenar URLs das miniaturas e carregar as imagens quando necessário, evitando copiar indiscriminadamente arquivos de imagem para o banco.
 
-### 7.7. Gerenciamento
+### 7.6. Gerenciamento
 
 O usuário deverá poder consultar o tamanho aproximado do banco, limpar cache, excluir históricos específicos, excluir dados de determinados canais, excluir análises antigas, limpar legendas, exportar dados e restaurar backups.
 
