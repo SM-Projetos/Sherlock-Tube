@@ -543,7 +543,7 @@ O gerenciador deve calcular e registrar custo por endpoint e por operação, inc
 
 Conforme a documentação oficial consultada em 28/12/2026, `videos.list`, `channels.list` e `commentThreads.list` custam 1 unidade por chamada; `search.list` custa 1 unidade por chamada, mas utiliza bucket diário próprio de 100 chamadas por padrão; a quota combinada padrão dos demais endpoints é 10.000 unidades/dia. Cada página adicional é nova chamada. `captions.list` custa 50 unidades e `captions.download` custa 200 unidades; além do custo, o download exige permissão para editar as legendas do vídeo. A alocação e os custos podem mudar e devem ser revalidados antes de cada release.
 
-Antes da operação, apresentar estimativa de chamadas/páginas e avisar quando o orçamento local estiver perto do limite configurado. Depois, registrar endpoint, data, páginas, tentativas e custo conhecido. Não alegar quota restante exata se a API não a fornecer. A chave é configurada pelo usuário e nunca é embutida no repositório ou no bundle.
+Antes da operação, apresentar estimativa de chamadas/páginas e avisar quando o orçamento local estiver perto do limite configurado. Depois, registrar endpoint, data, páginas, tentativas e custo conhecido. Não alegar quota restante exata se a API não a fornecer. A estratégia de credenciais ainda precisa ser validada: as políticas exigem um API Project por API Client e proíbem embutir credenciais em projetos open-source ou compartilhá-las com terceiros. Não presumir que BYOK seja automaticamente compatível; registrar a decisão antes de implementar autenticação/configuração.
 
 Referência: [YouTube Data API — Quota Calculator](https://developers.google.com/youtube/v3/determine_quota_cost).
 
@@ -661,6 +661,8 @@ Regras mínimas:
 - Política de privacidade deve explicar acesso, coleta, armazenamento, finalidades, compartilhamento, exclusão e uso de API Services; apresentar Termos do YouTube e links exigidos.
 - Exclusão deve alcançar banco, cache, jobs, exportações, backups e dados compartilhados com provedores, na medida sob controle do produto.
 - Não armazenar cópias de áudio/vídeo do YouTube.
+- Criar exatamente um API Project para cada API Client, conforme política vigente; usar somente credenciais atribuídas a esse projeto.
+- Não embutir credenciais em repositório open-source, bundle distribuído ou compartilhar credenciais com terceiros. A estratégia BYOK não será presumida como solução sem validação das regras do cliente/API Project.
 - Não incluir credenciais de API no repositório ou bundle; seguir regras de API Project e credenciais da plataforma.
 
 **Bloqueio do produto:** enquanto não houver parecer formal documentado sobre o uso pretendido, manter desativados agregação competitiva multi-canal, scores de outlier baseados em API Data, métricas derivadas e coleta via DOM. Avaliar fonte externa licenciada com direitos expressos antes de substituir a API.
