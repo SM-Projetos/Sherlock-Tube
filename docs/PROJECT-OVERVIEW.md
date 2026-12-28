@@ -1061,3 +1061,38 @@ A arquitetura deverá permitir que novos provedores de IA, fontes de dados e mó
 ## Observação sobre o status deste documento
 
 Este arquivo registra a visão e a especificação do Sherlock Tube, incluindo decisões de produto e a referência visual aprovadas até o momento. Ele não afirma que as funcionalidades já estejam implementadas. Todas as integrações, cotas, permissões, métodos de extração e escolhas tecnológicas deverão ser validados durante a implementação. Requisitos poderão ser refinados à medida que o repositório evoluir.
+
+---
+
+## Decisões técnicas complementares após auditoria (28/12/2026)
+
+Esta seção resume as decisões técnicas que refinam a visão do produto. Para detalhes de implementação, critérios de aceite e referências, consultar [TECHNICAL-ARCHITECTURE.md — Seção 21](./TECHNICAL-ARCHITECTURE.md#21-decisões-técnicas-resultantes-da-auditoria-28122026). Em caso de divergência, a Seção 21 da arquitetura técnica prevalece sobre descrições técnicas anteriores deste documento.
+
+### Compatibilidade e validação antecipada
+
+- Chrome e Firefox continuam sendo os primeiros navegadores-alvo, mas seus painéis laterais exigem adaptadores próprios: `sidePanel` no Chromium e `sidebarAction`/configuração correspondente no Firefox.
+- WXT, React, TypeScript e Dexie.js continuam como stack recomendada, ainda sujeita à prova de conceito antes de ser consolidada.
+- A primeira etapa técnica deverá validar os painéis, comunicação entre contextos, coleta SPA, armazenamento temporário e uma prova de conceito OAuth nos dois navegadores. OAuth/Analytics completo permanece em etapa posterior.
+- Playwright será usado onde o suporte a extensões for comprovado, especialmente em Chromium. Firefox terá estratégia de teste própria; não presumir equivalência automática entre os dois ambientes.
+
+### Coleta, cache e persistência
+
+- A coleta parcial em segundo plano continua sendo requisito, mesmo com o painel fechado. Abrir o painel permite coleta mais completa.
+- Toda coleta de navegação e todo resultado de API permanecem temporários até o usuário selecionar e confirmar o salvamento.
+- O cache é efêmero e separado do banco persistente; não é uma tabela do acervo, não entra em backup e pode ser descartado sem afetar os dados salvos. TTL e limites serão definidos por benchmark.
+- Salvamentos pequenos devem ser transacionais. Operações volumosas devem usar jobs em lotes, checkpoints e recuperação após suspensão/reinício, sem manter transações abertas durante rede ou processamento externo.
+- A repetição técnica da mesma operação deve ser idempotente. Uma nova confirmação legítima deve continuar acrescentando um novo ponto ao histórico.
+- O histórico deve distinguir instante de observação, instante de salvamento, origem e identificador da operação. Estimativas de IA nunca serão apresentadas como métricas oficiais.
+
+### Fontes, APIs e segurança
+
+- Comentários e transcrições são recursos distintos e não têm disponibilidade universal. A extensão deve informar a fonte e diferenciar indisponibilidade, ausência de faixa, falta de consulta e erro.
+- A YouTube Data API v3 continua sendo acionada somente por solicitação explícita. O controle de quota deverá considerar endpoint, paginação, estimativa e consumo conhecido, com valores revisáveis conforme a documentação oficial.
+- A arquitetura OAuth será validada cedo, mas a conexão do YouTube Analytics e as consultas privadas permanecem condicionadas à autorização do proprietário do canal.
+- Conteúdo de páginas é entrada não confiável; content scripts não recebem credenciais. Mensagens entre contextos são validadas. O armazenamento local do navegador não será descrito como cofre de segredos.
+
+### Sequência incremental revisada
+
+A ordem técnica passa a ser: **Etapa 0 — prova de compatibilidade e riscos críticos; Etapa 1 — coleta pública mínima e painel vertical; Etapa 2 — banco, salvamento e histórico; Etapa 3 — painel contextual completo; Etapa 4 — YouTube Data API; Etapa 5 — análises e agente IA; Etapa 6 — YouTube Analytics OAuth; Etapa 7 — backup e restauração; Etapa 8 — estabilização e distribuição.**
+
+Essa sequência organiza a implementação sem reduzir o escopo aprovado do Sherlock Tube. Cada etapa deverá entregar uma capacidade utilizável, ter critérios de aceite e preservar as regras de produto: coleta temporária por padrão, persistência somente com confirmação e nenhuma operação destrutiva sem autorização.
