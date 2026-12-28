@@ -74,7 +74,7 @@ Responsável por apresentar:
 - Configurações, um provedor inicial de IA, fontes de dados e backup.
 - Histórico sujeito a retenção, atualização e exclusão obrigatórias.
 
-A página do YouTube será uma fonte contextual: quando o usuário estiver em um vídeo ou canal, o painel identificará a página e apresentará os dados pertinentes. Em outros sites, o painel continuará disponível para pesquisas e análises que não dependam de uma página do YouTube.
+A URL do YouTube será um contexto de navegação: o painel poderá identificar rota e ID do recurso. Dados do vídeo/canal só serão consultados por fonte documentada após ação explícita ou autorização prévia delimitada; a página não será raspada nem usada como fonte de conteúdo. Em outros sites, o painel continuará disponível para pesquisas e análises que não dependam de uma página do YouTube.
 
 ## 4. Funcionalidades
 
@@ -487,7 +487,7 @@ Comportamento obrigatório:
 
 ### 10.3. Contexto independente e integração com YouTube
 
-O painel estará disponível em qualquer site. Quando identificar uma página do YouTube, deverá reconhecer o contexto atual e carregar informações pertinentes ao vídeo, canal, busca ou Shorts, conforme o tipo de página e os recursos disponíveis.
+O painel estará disponível em qualquer site. Quando identificar uma página do YouTube, deverá reconhecer somente o contexto de URL/rota/ID. Informações do vídeo, canal, busca ou Shorts serão consultadas por fonte documentada após ação explícita ou autorização prévia delimitada; abrir a página ou o painel não inicia coleta de conteúdo.
 
 Em outros sites, continuará acessível para pesquisas manuais, consulta ao banco local, análise de materiais fornecidos pelo usuário, watchlists autorizadas, relatórios e uso do agente de IA com fontes permitidas.
 
