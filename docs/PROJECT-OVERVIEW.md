@@ -1,4 +1,4 @@
-# Sherlock-Tube — Visão geral e especificação inicial
+# Sherlock Tube — Visão geral e especificação do produto
 
 > **Status:** planejamento e especificação inicial; não representa funcionalidades já implementadas.  
 > **Natureza:** projeto open-source.  
@@ -6,7 +6,7 @@
 
 ## 1. Visão geral
 
-O Sherlock-Tube será uma extensão de navegador voltada à inteligência e análise de conteúdo do YouTube. A referência funcional inclui ferramentas como vidIQ e TubeBuddy, mas a proposta é construir uma solução própria que combine coleta de dados, histórico de métricas, análise estatística, inteligência artificial e um agente capaz de executar investigações em várias etapas.
+O Sherlock Tube será uma extensão de navegador voltada à inteligência e análise de conteúdo do YouTube. A referência funcional inclui ferramentas como vidIQ e TubeBuddy, mas a proposta é construir uma solução própria que combine coleta de dados, histórico de métricas, análise estatística, inteligência artificial e um agente capaz de executar investigações em várias etapas.
 
 A ferramenta não deverá ser apenas um painel de estatísticas. Seu propósito é ajudar o usuário a responder perguntas como:
 
@@ -67,16 +67,19 @@ Os cálculos matemáticos deverão ser realizados por código convencional sempr
 
 ### 3.3. Camada de apresentação
 
-Responsável por apresentar os resultados em:
+A interface principal será um **painel lateral nativo do navegador, aberto à direita**, independente do site visitado. O painel será a área de trabalho principal do Sherlock Tube; não será um dashboard separado nem uma interface injetada dentro da página do YouTube.
 
-- Painel integrado à página do YouTube.
-- Painel de legendas.
-- Interface de pesquisa.
-- Interface de análise de vídeos e canais.
-- Painel de IA.
-- Configurações.
-- Gerenciamento de histórico.
-- Backup e restauração.
+Responsável por apresentar:
+- Painel lateral com navegação por botões em grade.
+- Visão geral e contexto da página atual.
+- Análises de vídeos e canais.
+- Pesquisa, comparação, tendências e monitoramento.
+- Transcrições completas com timestamps e cópia.
+- Agente de IA.
+- Configurações centralizadas, incluindo provedores de IA, API do YouTube e backup.
+- Histórico, armazenamento, exportação e restauração.
+
+A página do YouTube será uma fonte contextual: quando o usuário estiver em um vídeo ou canal, o painel identificará a página e apresentará os dados pertinentes. Em outros sites, o painel continuará disponível para pesquisas e análises que não dependam de uma página do YouTube.
 
 ## 4. Funcionalidades
 
@@ -215,38 +218,29 @@ A extensão não deverá apresentar estimativas da IA como métricas reais. Quan
 
 ### 4.9. Legendas e transcrições
 
-O módulo de legendas deverá ser configurável:
+O módulo deverá obter e exibir a **transcrição completa** do vídeo em uma caixa de texto no painel lateral. Não deverá reproduzir legendas em tempo real nem sincronizar a transcrição com a reprodução do vídeo, pois essa função já é oferecida pelo próprio YouTube.
 
+O módulo deverá permitir:
 - Ativar ou desativar o recurso.
-- Selecionar idioma preferencial.
-- Manter a preferência salva.
-- Definir coleta automática.
-- Configurar a apresentação do painel.
+- Selecionar e salvar o idioma preferencial.
+- Definir se a obtenção da transcrição será automática quando um vídeo for identificado.
+- Preservar e exibir os timestamps associados a cada trecho, quando fornecidos pela fonte.
+- Selecionar e copiar manualmente qualquer parte do texto.
+- Usar um botão **Copiar transcrição completa**, que copia o texto e os timestamps.
+- Consultar o texto em uma caixa com rolagem vertical independente.
+- Armazenar transcrições localmente para pesquisas, dossiês, resumos e análises.
 
 Fluxo esperado:
+1. O usuário abre um vídeo no YouTube.
+2. A extensão identifica o vídeo e consulta o banco local.
+3. Verifica as faixas de legenda/transcrição acessíveis.
+4. Prioriza o idioma configurado e apresenta alternativas disponíveis quando necessário.
+5. Obtém o texto completo e os timestamps disponíveis.
+6. Exibe a transcrição na seção própria do painel lateral.
 
-1. O usuário abre um vídeo.
-2. A extensão identifica o vídeo.
-3. Verifica as faixas de legenda disponíveis.
-4. Prioriza o idioma configurado.
-5. Se não existir, verifica alternativas de tradução automática do YouTube ou tradução por IA, conforme disponibilidade.
-6. Obtém os trechos e timestamps, quando disponíveis.
-7. Apresenta o conteúdo em painel integrado à página.
+**Não implementar:** sincronização com o player, destaque automático da fala atual, rolagem automática conforme o vídeo avança, acompanhamento em tempo real ou clique em timestamp para comandar o player.
 
-O painel deverá:
-
-- Aparecer preferencialmente na coluna direita.
-- Ter rolagem independente.
-- Destacar a legenda correspondente ao momento atual.
-- Acompanhar a reprodução.
-- Permitir clicar em um trecho para avançar até seu timestamp.
-- Permitir recolher ou ocultar o painel.
-- Adaptar-se a diferentes tamanhos de tela.
-- Evitar interferir nos controles do YouTube.
-
-A extensão deverá detectar navegação entre vídeos sem exigir recarregamento completo da página. Quando não existirem timestamps, o texto poderá ser apresentado sem sincronização. As legendas poderão ser armazenadas localmente para reutilização em pesquisas, resumos e análises.
-
-**Limitação técnica:** a disponibilidade depende do vídeo, do player e das permissões de acesso. Não se deverá prometer obtenção de transcrições para todos os vídeos. A API oficial de legendas também possui limitações de autorização e acesso.
+Quando a transcrição ou os timestamps não estiverem disponíveis, a interface deverá informar essa limitação. Não se deverá prometer extração para todos os vídeos; a disponibilidade depende das faixas acessíveis, do player e das permissões técnicas.
 
 ## 5. Inteligência artificial e agente
 
@@ -544,35 +538,174 @@ A estrutura é uma referência inicial e poderá ser ajustada conforme a impleme
 
 ## 10. Interface e experiência de uso
 
-A extensão deverá funcionar principalmente integrada ao próprio YouTube, evitando que o usuário precise abrir constantemente uma janela externa.
+### 10.1. Conceito visual aprovado
 
-### 10.1. Painel contextual
+A interface principal deverá seguir **a representação visual aprovada pelo usuário na simulação HTML de 28/12/2026**. Ela é a referência visual obrigatória para a primeira implementação. Não converter o layout em menu lateral interno nem em navegação por abas horizontais.
 
-Ao acessar um vídeo ou canal, poderá apresentar informações gerais, estatísticas, histórico, análise de desempenho, comparações, legendas e acesso às análises de IA.
+Características aprovadas:
+- Tema escuro, com fundo azul-marinho/grafite e superfícies ligeiramente mais claras.
+- Cabeçalho compacto no topo, com símbolo e nome **SHERLOCK TUBE** à esquerda, indicador de estado e controle de ocultar à direita.
+- Faixa de contexto logo abaixo do cabeçalho, indicando o site/página reconhecido e o estado da identificação.
+- Navegação principal em **grade de botões com aparência de cards**, não em abas.
+- Cada botão terá cantos arredondados, borda discreta, ícone e nome; o botão selecionado terá fundo e borda destacados.
+- Quatro colunas como referência em largura normal. Os botões ocupam quantas linhas forem necessárias: oito botões, por exemplo, ficam em duas linhas de quatro; dez botões, em três linhas (quatro, quatro e dois).
+- A quantidade de colunas adapta-se à largura real disponível; em painéis estreitos poderá cair para três ou duas, sem forçar o painel a ficar largo.
+- O conteúdo da seção selecionada aparece abaixo da grade, em cards e blocos próprios.
+- A área de conteúdo possui rolagem vertical independente. Cabeçalho, contexto e grade de navegação permanecem acessíveis enquanto o conteúdo rola.
+- Cards, indicadores e ações rápidas seguem o mesmo padrão de superfícies arredondadas, discretas e consistentes.
+- Interface responsiva, legível e compacta.
 
-### 10.2. Ações predefinidas
+Esquema estrutural de referência:
 
-A interface poderá oferecer ações rápidas:
+    ┌──────────────────────────────────────┐
+    │ [S] SHERLOCK TUBE           ● Ativo ×│
+    ├──────────────────────────────────────┤
+    │ ● Contexto: YouTube      Dados públicos│
+    ├──────────┬──────────┬──────────┬──────┤
+    │ Visão    │ Vídeos   │ Canais   │ Busca│
+    │ geral    │    ▶     │    ▤     │  ⌕   │
+    ├──────────┼──────────┼──────────┼──────┤
+    │ Comparar │ Tendênc. │ Monitor. │ Trans│
+    │    ⇄     │    ◈     │    ◉     │  ▤   │
+    ├──────────┴──────────┴──────────┴──────┤
+    │                                      │
+    │       CONTEÚDO DA SEÇÃO ATIVA        │
+    │       Cards, métricas e análises     │
+    │       Rolagem vertical independente │
+    └──────────────────────────────────────┘
 
-- Analisar desempenho.
-- Analisar SEO.
-- Avaliar título e miniatura.
-- Identificar potencial de crescimento.
-- Comparar com outros vídeos.
-- Analisar comentários.
-- Investigar o canal.
-- Identificar oportunidades.
+O esquema é estrutural; a implementação deverá preservar o estilo, proporções, espaçamento, cores, botões em formato de card e hierarquia visual da simulação aprovada. A grade não deverá ser substituída por uma lista vertical de navegação.
 
-### 10.3. Perguntas em linguagem natural
+### 10.2. Painel lateral do navegador e comportamento
+
+O Sherlock Tube deverá abrir em um **painel lateral nativo do navegador, ancorado à direita**, e funcionar em qualquer site. Não deverá depender de uma interface injetada dentro da página do YouTube.
+
+Comportamento obrigatório:
+- O clique no ícone da extensão abre o painel lateral.
+- Um novo clique no ícone fecha/oculta o painel.
+- Outro clique reabre o painel.
+- Ocultar o painel não encerra a extensão, não apaga dados e não cancela tarefas em segundo plano.
+- Ao reabrir, restaurar a seção selecionada, o estado de navegação e o contexto sempre que possível.
+- Fechar/ocultar não significa desativar a extensão.
+- O painel terá rolagem vertical própria, sem controlar a rolagem da página visitada.
+- A camada de compatibilidade deverá tratar diferenças das APIs de Chrome e Firefox e preservar o mesmo comportamento conceitual.
+- Tarefas em andamento deverão permanecer no background/service worker ou em mecanismo persistente apropriado, sem depender da presença visual do painel.
+
+### 10.3. Contexto independente e integração com YouTube
+
+O painel estará disponível em qualquer site. Quando identificar uma página do YouTube, deverá reconhecer o contexto atual e carregar informações pertinentes ao vídeo, canal, busca ou Shorts, conforme o tipo de página e os recursos disponíveis.
+
+Em outros sites, continuará acessível para pesquisas manuais, consulta ao banco local, comparação de canais e vídeos salvos, monitoramento, tendências, relatórios e uso do agente de IA com fontes autorizadas.
+
+A identificação contextual deverá acompanhar navegação interna do YouTube (SPA) e mudanças de URL sem exigir recarregamento completo, quando tecnicamente possível.
+
+### 10.4. Botões e módulos principais
+
+A grade deverá contemplar, no mínimo:
+1. **Visão geral** — resumo contextual, indicadores e atalhos.
+2. **Vídeos** — análise detalhada do vídeo atual ou pesquisado.
+3. **Canais** — perfil, catálogo e estatísticas.
+4. **Pesquisa** — nichos, temas, palavras-chave e oportunidades.
+5. **Comparação** — comparação entre vídeos e canais.
+6. **Tendências** — assuntos em crescimento, saturação e lacunas.
+7. **Monitoramento** — canais acompanhados e novos vídeos.
+8. **Transcrição** — texto completo, timestamps e botão de cópia.
+9. **Agente IA** — investigações e relatórios em várias etapas.
+10. **Configurações** — preferências, integrações e administração.
+
+A ordem e a visibilidade dos botões deverão ser personalizáveis. Configurações deverá permanecer acessível mesmo que o usuário oculte os demais módulos. Ocultar um botão não apaga os dados associados nem desativa automaticamente funções em segundo plano.
+
+### 10.5. Configurações centralizadas
+
+A seção **Configurações** deverá organizar opções em páginas ou subseções próprias, evitando uma única tela extensa.
+
+**A. Provedores de IA**
+- Cadastro e edição de provedores, incluindo Kilo Gateway, OpenRouter, OpenAI, Google Gemini, Anthropic e endpoints compatíveis com a API OpenAI.
+- Cadastro, teste, ativação e desativação de chaves de API.
+- Múltiplas chaves por provedor quando permitido pelo serviço.
+- Seleção do provedor e modelo padrão e seleção de modelos por tarefa.
+- Prioridade e regras de fallback.
+- Limites de consumo, alertas e cotas, quando disponíveis.
+- Exibição de erros de autenticação, indisponibilidade e limites atingidos.
+- Nunca exibir chaves completas após o cadastro; oferecer substituição e remoção com confirmação.
+- Não rotacionar chaves para contornar limites ou políticas do provedor.
+
+**B. API do YouTube**
+- Campo para configurar a chave da YouTube Data API v3.
+- Teste de conexão e indicação de configuração válida/inválida.
+- Exibição de informações de quota e consumo somente quando a API/documentação fornecer dados confiáveis.
+- Configuração de cache, frequência e comportamento de atualização.
+- Área separada para futura conexão OAuth da YouTube Analytics API.
+- Explicação clara de que API key para dados públicos e OAuth para dados privados são mecanismos diferentes.
+
+**C. Backup e restauração**
+- Conexão e gerenciamento de Google Drive e Dropbox.
+- Avaliar Proton Drive futuramente, sem prometer integração antes da validação.
+- Criação de backup manual, exportação local e importação de arquivo.
+- Configuração e confirmação de senha de criptografia.
+- Estado da criptografia e informações sobre recuperação da senha.
+- Lista de backups com data, tamanho, destino, versão e resultado da verificação de integridade.
+- Restauração com validação prévia e confirmação explícita.
+- Retenção das duas versões mais recentes.
+- Nunca excluir a última cópia válida antes de confirmar a integridade do novo backup.
+
+**D. Preferências e personalização**
+- Mostrar/ocultar módulos na grade inicial.
+- Definir ordem dos botões, se viável.
+- Preferências de idioma e aparência.
+- Frequência de coleta e atualização.
+- Configurações de cache, armazenamento e retenção.
+- Privacidade, permissões e transparência sobre envio de dados a serviços externos.
+
+**E. Dados e manutenção**
+- Espaço aproximado utilizado pelo banco.
+- Limpeza seletiva de cache e dados.
+- Exportação e importação.
+- Histórico de tarefas, coletas e backups.
+- Ações destrutivas sempre precedidas de explicação e confirmação.
+
+### 10.6. Conteúdo da visão geral
+
+A página inicial deverá seguir a composição da simulação aprovada:
+- Título “Visão geral” e descrição curta.
+- Card do vídeo/página atualmente identificada, quando houver contexto compatível.
+- Miniatura, título e canal, quando disponíveis.
+- Cards compactos de métricas relevantes, com indicação da origem e natureza do dado (API, página, cálculo local ou estimativa).
+- Ações rápidas para analisar vídeo, analisar canal, comparar e consultar o agente.
+- Área de oportunidades identificadas, tendências ou alertas relevantes.
+- Sem página do YouTube reconhecida, apresentar estado neutro com atalhos para pesquisa e consulta ao acervo local, sem dados fictícios.
+
+Números usados em protótipos visuais são apenas exemplos e jamais poderão aparecer como dados reais na aplicação.
+
+### 10.7. Ações predefinidas
+
+A interface poderá oferecer ações rápidas: analisar desempenho, analisar SEO, avaliar título e miniatura, identificar potencial de crescimento, comparar vídeos, analisar comentários, investigar canal e identificar oportunidades.
+
+### 10.8. Perguntas em linguagem natural
 
 Haverá um campo para perguntas livres, por exemplo:
-
 - “Quais são os vídeos mais promissores deste canal?”
 - “Compare este canal com os três concorrentes que mais crescem.”
 - “Encontre vídeos deste nicho que estejam crescendo acima da média.”
 - “Analise os comentários e descubra quais assuntos despertam mais interesse.”
 
 A IA deverá interpretar o pedido e selecionar as ferramentas necessárias.
+
+### 10.9. Requisitos de usabilidade
+
+- O painel deverá manter largura compacta e não tentar ocupar toda a janela do navegador.
+- A navegação em grade deverá usar quatro colunas como referência e adaptar-se à largura disponível.
+- Os botões deverão parecer cards clicáveis, não abas sublinhadas.
+- O estado ativo deverá ser visualmente claro.
+- A rolagem do conteúdo não deverá mover o cabeçalho ou a grade de navegação.
+- A interface deverá apresentar estados de carregamento, vazio, erro, indisponibilidade e sucesso.
+- Toda métrica deverá indicar sua fonte ou deixar claro quando for cálculo/estimativa.
+- Não mostrar controles fictícios ou ações sem implementação na versão funcional.
+- Preservar a identidade visual aprovada; alterações relevantes no conceito exigem nova validação do usuário.
+
+### 10.10. Referência visual
+
+A última simulação HTML aprovada pelo usuário, em 28/12/2026, é a referência visual de implementação: cabeçalho compacto, faixa de contexto, grade de botões-card em quatro colunas e conteúdo em cards abaixo. A simulação é um protótipo visual, não código funcional nem prova de compatibilidade das APIs de painel lateral. O comportamento real deverá ser implementado e testado separadamente.
 
 ## 11. Segurança e privacidade
 
@@ -739,6 +872,7 @@ O desenvolvimento deverá ocorrer por etapas, evitando construir todos os módul
 
 ### Fase 5 — Inteligência artificial
 
+- Criar área de configurações de provedores de IA no painel.
 - Criar gerenciador de provedores.
 - Integrar Kilo Gateway.
 - Integrar OpenRouter.
@@ -759,6 +893,7 @@ O desenvolvimento deverá ocorrer por etapas, evitando construir todos os módul
 
 ### Fase 7 — Backup
 
+- Criar área de configurações de backup no painel.
 - Implementar exportação.
 - Implementar criptografia.
 - Integrar Google Drive.
@@ -808,7 +943,7 @@ As seguintes escolhas não devem ser tratadas como decisões finais:
 
 - Licença open-source definitiva.
 - Identidade visual.
-- Layout final dos painéis.
+- Detalhes de acabamento visual e responsividade do painel, mantendo como referência obrigatória a simulação aprovada: cabeçalho compacto, contexto, botões-card em grade e conteúdo abaixo.
 - Modelo definitivo de permissões.
 - Protocolo de autenticação dos provedores de IA.
 - Armazenamento e proteção dos tokens OAuth.
@@ -824,7 +959,44 @@ As seguintes escolhas não devem ser tratadas como decisões finais:
 
 Esses pontos deverão ser validados antes de sua implementação definitiva.
 
-## 19. Resultado esperado
+## 19. Benchmarking e funcionalidades adicionais identificadas
+
+Foi realizada uma análise documental de projetos públicos relacionados à inteligência e análise de YouTube, incluindo TubeScope, YouTube Intel, OpenTube SEO, TubeIQ, Open-vidIQ e VidMetrics. Os recursos abaixo foram identificados em documentação pública dos respectivos projetos; não significa que tenham sido executados ou validados funcionalmente.
+
+### 19.1. Alta prioridade
+- Monitoramento configurável de canais concorrentes.
+- Notificações de novos vídeos publicados por canais monitorados.
+- Identificação de canais emergentes e vídeos promissores (hidden gems).
+- Detecção de saturação de temas e lacunas de conteúdo.
+- Heatmap de dias e horários de publicação, calculado a partir dos dados coletados.
+- Comparação de desempenho entre Shorts e vídeos longos.
+- Exportação de resultados em CSV e JSON.
+- Relatório estatístico completo por canal, com distribuição, médias, medianas, frequência e outliers.
+
+### 19.2. Prioridade intermediária
+- Indicadores de desempenho em miniaturas e listagens, com métricas e critérios transparentes.
+- Dossiê exportável de canal em Markdown/JSON, com metadados, vídeos, estatísticas, links de miniaturas e transcrições opcionais.
+- Sugestões/autocomplete de termos de pesquisa, quando houver fonte adequada.
+- Comparação visual de miniaturas.
+- Análise de duração, frequência e consistência de publicação.
+- Benchmarking entre canais do mesmo nicho.
+- Score de momentum, com fórmula e componentes explicados.
+
+### 19.3. Posterior ou opcional
+- Geração assistida de títulos, descrições e tags.
+- Score heurístico de SEO com critérios transparentes.
+- Relatórios compartilháveis.
+- Estimativas de receita ou monetização somente como inferências claramente rotuladas, nunca como dados oficiais.
+
+### 19.4. Diferenciais a preservar
+- Agente de IA com planejamento de investigações, uso controlado de ferramentas e cruzamento de dados em várias etapas.
+- Gestão multiprovedor de IA, com seleção de modelos por tarefa, limites e fallback respeitando as regras dos serviços.
+- Banco local estruturado e histórico reutilizável.
+- Backup manual criptografado em nuvem e restauração segura.
+- Rastreabilidade da origem de cada dado: API, página, cálculo local ou estimativa de IA.
+- Transcrição integral em caixa de texto, com timestamps e botão de cópia, sem sincronização com a reprodução.
+
+## 20. Resultado esperado
 
 Ao final do desenvolvimento, a extensão deverá funcionar como uma plataforma de inteligência para YouTube integrada ao navegador.
 
@@ -840,4 +1012,4 @@ A arquitetura deverá permitir que novos provedores de IA, fontes de dados e mó
 
 ## Observação sobre o status deste documento
 
-Este arquivo registra a visão e a especificação inicial do Sherlock-Tube. Ele não afirma que as funcionalidades já estejam implementadas. Todas as integrações, cotas, permissões, métodos de extração e escolhas tecnológicas deverão ser validados durante a implementação. Requisitos poderão ser refinados à medida que o repositório evoluir.
+Este arquivo registra a visão e a especificação do Sherlock Tube, incluindo decisões de produto e a referência visual aprovadas até o momento. Ele não afirma que as funcionalidades já estejam implementadas. Todas as integrações, cotas, permissões, métodos de extração e escolhas tecnológicas deverão ser validados durante a implementação. Requisitos poderão ser refinados à medida que o repositório evoluir.
