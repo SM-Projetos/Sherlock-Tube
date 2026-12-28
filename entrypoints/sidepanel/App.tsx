@@ -17,6 +17,7 @@ interface ImportedMaterial {
   content: string;
   size: number;
   importedAt: string;
+  source: 'user-selected-file';
 }
 
 function describeContext(context: YouTubeContext | null): string {
@@ -135,6 +136,7 @@ export default function App() {
           content,
           size: file.size,
           importedAt: new Date().toISOString(),
+          source: 'user-selected-file',
         });
         added += 1;
       } catch {
@@ -279,7 +281,7 @@ export default function App() {
 
         <div className="material-status" role="status" aria-live="polite">
           <span>{materialStatus}</span>
-          <span>{importedMaterials.length}/{MATERIAL_LIMITS.maxFiles} arquivos · {formatBytes(totalFileBytes)}/2.9 MB</span>
+          <span>{importedMaterials.length}/{MATERIAL_LIMITS.maxFiles} arquivos · {formatBytes(totalFileBytes)}/3 MB</span>
         </div>
 
         <button className="secondary-button clear-materials" type="button" onClick={clearMaterials}>
