@@ -4,6 +4,11 @@
 > **Natureza:** projeto open-source.  
 > **Objetivo:** desenvolver uma extensão de navegador para inteligência, pesquisa e análise de conteúdo do YouTube.
 
+## Documentos de referência
+
+- [Arquitetura técnica e plano de implementação](./TECHNICAL-ARCHITECTURE.md) — proposta de stack, camadas, fluxos de coleta e salvamento, modelo de dados, segurança, testes e etapas de desenvolvimento.
+- Este documento define os requisitos e decisões de produto; a arquitetura técnica detalha como implementá-los. Em caso de conflito, decisões de produto aprovadas neste documento prevalecem e o conflito deve ser resolvido antes de codificar.
+
 ## 1. Visão geral
 
 O Sherlock Tube será uma extensão de navegador voltada à inteligência e análise de conteúdo do YouTube. A referência funcional inclui ferramentas como vidIQ e TubeBuddy, mas a proposta é construir uma solução própria que combine coleta de dados, histórico de métricas, análise estatística, inteligência artificial e um agente capaz de executar investigações em várias etapas.
