@@ -296,9 +296,10 @@ O histórico manual de salvamentos e o acompanhamento periódico são fluxos dis
 
 A watchlist permitirá ativar, pausar, retomar e cancelar; mostrará recursos, frequência, próximo ciclo estimado e orçamento de quota; respeitará retenção da fonte; e não prometerá execução exata se o navegador estiver fechado ou suspenso. Snapshots só poderão ser gerados para categorias e fontes em que consulta periódica e retenção sejam permitidas.
 
+
 ### 7.4. Cache temporário
 
-O cache é um único serviço lógico, `NavigationCache`, em memória no background/service worker. Não usa IndexedDB nem `storage.session`. Limites iniciais: 32 MiB no total, 2 MiB por item, 200 itens e TTL de 5 minutos; descarte de expirados e LRU; item excedente é rejeitado sem truncamento silencioso. A suspensão/reinicialização do worker apaga o cache e permite nova coleta sob demanda. Esses limites internos podem ser reduzidos após benchmark; cache nunca entra no histórico ou backup.
+O cache será efêmero e subordinado à política de retenção da fonte. Não fixar teto global ou TTL uniforme sem benchmark com payloads reais. Definir limites separados por tipo de dado, tamanho máximo por item, teto total, expiração e descarte. Resultados de investigação em andamento devem permanecer preferencialmente no contexto da tarefa/UI; o background coordena e não mantém estado essencial. Não usar IndexedDB como segundo cache. A suspensão/reinicialização do service worker pode descartar dados temporários, mas não substitui a exclusão exigida pela fonte.
 
 ### 7.5. Miniaturas
 
@@ -759,7 +760,7 @@ As seguintes escolhas não devem ser tratadas como decisões finais:
 - Armazenamento e proteção dos tokens OAuth.
 - Estratégia definitiva de obtenção de legendas.
 - Parâmetros de criptografia do backup.
-- Validação por benchmark dos limites iniciais de cache já especificados na Seção 7.4; os testes podem reduzi-los.
+- Benchmark para definir limites de cache por tipo de payload, sem fixar números antes de medir.
 - Limites padrão de volume e retenção para comentários, transcrições e outros conteúdos textuais salvos.
 - Limites de consumo configuráveis.
 - Parecer formal de conformidade para cada caso de uso da YouTube API, especialmente agregação e métricas derivadas.
@@ -802,7 +803,7 @@ As funcionalidades abaixo devem ser priorizadas conforme sua contribuição para
 
 ### 19.4. Diferenciais a preservar
 - Agente de IA com planejamento de investigações, uso controlado de ferramentas e cruzamento de dados em várias etapas.
-- Gestão multiprovedor de IA, com seleção de modelos por tarefa, limites e fallback respeitando as regras dos serviços.
+- Expansão para múltiplos provedores/modelos somente após o primeiro provedor e o fluxo principal demonstrarem valor; fallback não poderá contornar limites.
 - Banco local estruturado e histórico reutilizável.
 - Backup manual criptografado em nuvem e restauração segura.
 - Rastreabilidade da origem de cada dado: API, página, cálculo local ou estimativa de IA.
