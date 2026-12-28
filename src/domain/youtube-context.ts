@@ -44,9 +44,9 @@ export function parseYouTubeContext(rawUrl: string): YouTubeContext | null {
   const secondSegment = path[1];
 
   if (parsed.hostname.toLowerCase() === 'youtu.be') {
-    return secondSegment || !firstSegment
+    return firstSegment
       ? { kind: 'video', id: firstSegment, url: parsed.toString() }
-      : { kind: 'video', id: firstSegment, url: parsed.toString() };
+      : { kind: 'unknown', url: parsed.toString() };
   }
 
   if (parsed.pathname === '/watch') {
