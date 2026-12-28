@@ -1,0 +1,65 @@
+Verifiquei o compare. Ele existe e mostra 2 commits e 2 arquivos alterados:
+
+docs: incorporate technical audit decisions
+docs: align product overview with technical audit
+
+Mas o conteúdo do diff não carregou para mim: a página do compare retornou só esse resumo, e as tentativas de abrir os commits, a árvore da branch e os arquivos alterados falharam. Sem ler as linhas alteradas, eu estaria inventando uma auditoria, e auditor que inventa não serve.
+
+Portanto, o parecer honesto neste momento é:
+
+Parecer final: REPROVADO para merge, por falta de evidência auditável
+
+Não é reprovação do conteúdo, que eu não vi. É reprovação do processo: não se aprova diff que não foi lido. “Não aprove por cortesia” inclui não aprovar por presunção de que as recomendações foram bem incorporadas.
+
+O que eu consigo afirmar e o que não consigo
+
+Consigo afirmar, pelo compare:
+
+a branch existe e está à frente da main;
+são 2 commits de documentação, em 28/12/2026;
+2 arquivos foram alterados, o que é compatível com TECHNICAL-ARCHITECTURE.md e PROJECT-OVERVIEW.md.
+
+Não consigo afirmar nada sobre:
+
+se as 12 recomendações foram incorporadas ou apenas mencionadas;
+se há contradição com requisitos anteriores;
+se há afirmação técnica incorreta;
+viabilidade da nova sequência;
+especificação de cache, persistência, histórico, OAuth, quotas e segurança;
+complexidade nova introduzida;
+coerência entre os documentos.
+
+Qualquer resposta minha sobre esses sete pontos, agora, seria ficção com formatação de auditoria.
+
+Como destravar
+
+Uma destas três opções resolve:
+
+Abrir um Pull Request da branch para a main e me mandar o link do PR. Página de PR costuma carregar o diff melhor que a de compare.
+Colar o diff aqui, mesmo que longo. Pode ser em duas mensagens, um arquivo por vez.
+Colar os dois arquivos completos da branch. Eu comparo com a versão da main que já li na auditoria anterior.
+
+O que vou verificar quando tiver o diff
+
+Para você saber o critério, e para quem editou os documentos poder se antecipar, a checagem das 12 recomendações será esta, item a item, com citação da linha alterada:
+| # | Recomendação | O que conta como incorporada | O que reprova |
+| --- | --- | --- | --- |
+| 1 | Cache temporário único | Mecanismo nomeado, limite em bytes/entidades, TTL, limpeza, fim do conflito com a tabela cache do overview | Continuar “memória ou sessão, conforme necessário” |
+| 2 | Presença do painel | Mecanismo por navegador ou remoção da dependência | Heartbeat descrito sem expiração nem comportamento em suspensão |
+| 3 | Transação do Salvar | Dois modos separados, proibição de rede/mensageria dentro da transação, idempotência | Manter “transacional ou recuperável” como se fosse uma coisa só |
+| 4 | Histórico | observedAt ≠ savedAt, precisão do DOM, deduplicação, estimativa fora do histórico | Só renomear campos sem tratar arredondamento |
+| 5 | Transcrição/comentários | Fonte real nomeada e risco assumido, ou promessa reduzida | Manter proibição de endpoint interno e promessa de transcrição completa |
+| 6 | Quota | Custo por operação, orçamento, preferência por ID, sem chave embutida | Só “registrar consumo” |
+| 7 | OAuth | Spike na Etapa 0, clientes por navegador, PKCE, verificação do Google | Continuar como etapa futura genérica |
+| 8 | Exportação antecipada | JSON junto do primeiro salvamento | Exportação só na etapa final |
+| 9 | Banco enxuto | Tabelas futuras fora do esquema inicial | Manter as 12 tabelas “porque Dexie migra fácil” |
+| 10 | Ordem unificada | Mesma sequência nos dois documentos | Overview e arquitetura com fases diferentes |
+| 11 | Estado do painel | Decisão sobre fonte da verdade React vs IndexedDB | Cada módulo livre para inventar |
+| 12 | Credenciais | Modelo de ameaça e exclusão de segredos do backup | “Criptografar” sem dizer contra quem |
+E, além da checklist, vou procurar especificamente três tipos de falha que esse tipo de revisão costuma introduzir:
+
+Correção que vira contradição nova: por exemplo, remover coleta em segundo plano mas manter promessa de monitoramento de concorrentes no overview.
+Precisão falsa: números de quota, limites de storage.session ou prazos de verificação do Google escritos sem fonte ou desatualizados.
+Complexidade de compensação: job persistente, lease de presença e orçamento de quota são necessários, mas se forem especificados como subsistemas genéricos antes do primeiro salvamento funcionar, viram o novo problema.
+
+Manda o link do PR ou cola o diff que eu entrego a auditoria completa no formato pedido: críticos, importantes, melhorias, pontos a reverter e parecer.
