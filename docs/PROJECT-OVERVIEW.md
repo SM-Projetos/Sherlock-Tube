@@ -41,12 +41,12 @@ A arquitetura conceitual será dividida em três camadas.
 
 Responsável por obter informações do YouTube por meio de:
 
-- Dados disponíveis diretamente na página.
-- DOM e informações públicas carregadas pelo próprio YouTube.
-- YouTube Data API v3.
-- YouTube Analytics API, mediante autorização do proprietário do canal.
+- Dados disponíveis diretamente na página, no DOM e nas informações públicas carregadas pelo próprio YouTube.
+- YouTube Data API v3, somente após uma ação explícita do usuário que solicite a consulta.
+- YouTube Analytics API, somente após solicitação explícita e autorização OAuth do proprietário do canal.
 - Legendas e transcrições disponibilizadas pelo player, quando tecnicamente acessíveis.
-- Histórico de informações coletadas anteriormente.
+
+A coleta de navegação é automática e temporária: serve para contextualizar o painel e permitir análises durante a sessão, mas não grava por si só dados no banco persistente. A persistência ocorre somente após confirmação do usuário na janela de salvamento. O Invidious não fará parte das fontes ou dependências do projeto.
 
 ### 3.2. Camada de processamento e inteligência
 
@@ -98,7 +98,7 @@ Ao abrir um vídeo, a extensão deverá identificar e apresentar os dados dispon
 - Informações públicas do canal.
 - Legendas e transcrição, quando disponíveis.
 
-A extensão deverá identificar automaticamente o vídeo atual e consultar seu banco local antes de realizar novas requisições. Se já houver dados suficientemente recentes, eles poderão ser apresentados imediatamente.
+A extensão deverá identificar automaticamente o vídeo atual e apresentar os dados públicos disponíveis por meio de coleta temporária. Poderá reutilizar dados temporários ainda recentes durante a navegação, evitando requisições redundantes. A navegação e a exibição no painel não deverão consultar nem gravar dados persistentes no banco. Dados previamente salvos poderão ser consultados como acervo local, mas não substituirão silenciosamente a coleta temporária atual.
 
 ### 4.2. Análise de canais
 
@@ -114,11 +114,13 @@ A ferramenta deverá permitir examinar canais públicos, incluindo:
 - Desempenho individual dos vídeos.
 - Crescimento observado pelo histórico da extensão.
 
-Também deverá ser possível comparar dois ou mais canais, identificar diferenças de crescimento, assuntos de melhor desempenho e padrões de publicação.
+Também deverá ser possível comparar dois ou mais canais, identificar diferenças de crescimento, assuntos de melhor desempenho e padrões de publicação. As informações obtidas durante a navegação serão temporárias; um canal somente será incorporado ao acervo persistente após confirmação explícita do usuário na janela **Salvar**.
 
 ### 4.3. Histórico de métricas
 
-Este será um dos recursos centrais. A ferramenta armazenará coletas realizadas em diferentes momentos para permitir calcular:
+Este será um dos recursos centrais, mas o histórico persistente será construído somente para entidades que o usuário decidir salvar. A navegação normal não criará pontos históricos no banco. Quando o usuário confirmar o salvamento de um vídeo ou canal, o sistema registrará automaticamente as métricas disponíveis naquele momento. Em salvamentos posteriores, os dados atuais da entidade serão substituídos pelos valores mais recentes, enquanto os pontos anteriores de histórico de métricas serão preservados e um novo ponto será acrescentado.
+
+O histórico permitirá calcular:
 
 - Crescimento absoluto e percentual.
 - Velocidade de crescimento.
@@ -342,35 +344,46 @@ Essa separação reduz custos e evita delegar operações matemáticas simples a
 
 ## 6. Fontes de dados e APIs
 
-A extensão utilizará uma arquitetura híbrida.
+A extensão utilizará uma arquitetura híbrida, com separação explícita entre coleta temporária de navegação, consultas manuais às APIs e persistência autorizada pelo usuário.
 
-### 6.1. YouTube Data API v3
+### 6.1. Coleta pública durante a navegação
 
-Será utilizada para consultar dados públicos estruturados, como vídeos, canais, playlists, estatísticas públicas e informações de publicação.
+A extensão poderá ler informações que o próprio YouTube apresenta nas páginas relevantes — vídeos, canais, página inicial, resultados de pesquisa, playlists e Shorts. Essa coleta ocorrerá automaticamente, inclusive de forma parcial em segundo plano com o painel fechado e de forma mais completa quando o painel estiver aberto.
 
-A aplicação precisará de uma API key configurada pelo usuário ou de outra estratégia de acesso oficialmente suportada.
+Os dados coletados pela navegação serão mantidos apenas em memória ou em cache temporário de sessão, conforme necessário para o funcionamento. Não serão gravados nas tabelas persistentes de vídeos, canais, análises ou histórico sem confirmação explícita na janela de salvamento. A coleta deverá respeitar limites técnicos, permissões do navegador e informações efetivamente expostas ao usuário.
 
-### 6.2. YouTube Analytics API
+### 6.2. YouTube Data API v3
 
-Será utilizada para acessar informações privadas do próprio canal, mediante OAuth e autorização do proprietário. Poderá disponibilizar impressões, CTR, retenção, tempo de exibição, receita e métricas de audiência, conforme permissões e relatórios disponíveis.
+A YouTube Data API v3 será consultada somente quando o usuário solicitar explicitamente uma operação que dependa dela, por exemplo por meio de uma ação de pesquisa, consulta ou enriquecimento de dados. Não haverá chamadas automáticas à Data API apenas porque o usuário abriu uma página ou abriu o painel.
 
-### 6.3. Extração de dados da página
+A API poderá fornecer dados públicos estruturados adicionais, como tags, categorias, detalhes de canais, playlists, comentários e outros campos disponibilizados pelos endpoints e permissões aplicáveis. A aplicação precisará de uma API key configurada pelo usuário ou de outra estratégia de acesso oficialmente suportada.
+
+Os resultados de uma consulta à API permanecerão temporários até que o usuário confirme o salvamento. Quando salvar, a janela permitirá escolher quais entidades e categorias persistir; os dados públicos já coletados e os dados da API disponíveis serão reunidos para as entidades selecionadas.
+
+### 6.3. YouTube Analytics API
+
+Será utilizada somente quando o usuário solicitar uma consulta de Analytics e após OAuth e autorização do proprietário do canal. Poderá disponibilizar impressões, CTR, retenção, tempo de exibição, receita e métricas de audiência, conforme permissões, relatórios e disponibilidade. A Data API pública não substitui a Analytics API e não concede acesso a métricas privadas de canais de terceiros.
+
+Os resultados privados também serão temporários até que o usuário confirme o salvamento. Somente dados autorizados e efetivamente retornados poderão ser persistidos.
+
+### 6.4. Extração de dados da página
 
 A extensão poderá aproveitar informações que o próprio YouTube apresenta na página para melhorar a experiência e reduzir consultas desnecessárias.
 
 A extração deverá ser modular, pois a estrutura interna do YouTube pode mudar. Endpoints internos não documentados não deverão ser tratados como dependência garantida ou estável.
 
-### 6.4. Controle de cotas
+### 6.5. Controle de cotas
 
 O sistema deverá implementar:
 
-- Cache e reutilização de dados.
-- Atualização inteligente.
-- Controle de frequência.
-- Agrupamento de consultas quando possível.
-- Registro de consumo.
+- Cache temporário e reutilização de dados durante a sessão.
+- Atualização inteligente da coleta pública temporária.
+- Consultas à Data API e à Analytics API somente após solicitação explícita.
+- Controle de frequência e agrupamento de consultas quando possível.
+- Registro de consumo das APIs.
 - Identificação de consultas redundantes.
-- Atualização manual.
+- Ação manual para solicitar dados adicionais.
+- Separação entre consultar dados e autorizar sua persistência.
 
 Cotas e custos deverão ser verificados na documentação oficial vigente durante a implementação. Não se deve assumir que limites antigos permanecem válidos.
 
@@ -382,29 +395,58 @@ O banco será armazenado no próprio navegador, utilizando **IndexedDB + Dexie.j
 
 | Tabela | Finalidade |
 |---|---|
-| videos | Informações dos vídeos |
-| channels | Informações dos canais |
-| statistics_history | Histórico de métricas |
-| ai_analyses | Análises realizadas pela IA |
-| subtitles | Legendas e transcrições |
-| search_history | Histórico de pesquisas |
+| videos | Dados atuais dos vídeos explicitamente salvos |
+| channels | Dados atuais dos canais explicitamente salvos |
+| statistics_history | Pontos históricos gerados em cada salvamento confirmado |
+| ai_analyses | Análises que o usuário decidir salvar |
+| subtitles | Transcrições e legendas incluídas em salvamentos confirmados |
+| search_history | Pesquisas persistidas somente se houver opção explícita para isso |
 | settings | Configurações |
-| cache | Dados temporários |
-| jobs | Tarefas e investigações |
+| cache | Cache temporário, separado dos dados persistentes |
+| jobs | Tarefas e investigações, conforme política de retenção |
 | providers | Configurações dos provedores |
 | backup_history | Histórico de backups |
 
 A estrutura definitiva será estabelecida durante o projeto técnico.
 
-### 7.2. Persistência
+### 7.2. Política de coleta, salvamento e persistência
 
-Os dados permanecerão armazenados entre sessões e reinicializações do navegador. A persistência depende da manutenção dos dados do perfil. Limpar os dados da extensão, remover o perfil ou desinstalar a extensão poderá provocar perda de informações; por isso, o backup será importante.
+A regra padrão será **coletar automaticamente, mas não persistir automaticamente**.
 
-### 7.3. Miniaturas
+- **Navegação normal:** informações públicas de vídeos, canais, página inicial, resultados de pesquisa, playlists e Shorts poderão ser coletadas para exibição e análise temporária. Não serão gravadas no banco persistente.
+- **Segundo plano:** com o painel fechado, a extensão poderá identificar páginas e coletar um conjunto básico de informações temporárias. Com o painel aberto, poderá realizar a coleta pública mais completa. Nenhuma dessas atividades autoriza persistência.
+- **Consultas por API:** a YouTube Data API v3 e a YouTube Analytics API somente serão chamadas após solicitação explícita do usuário. Os resultados permanecem temporários até a confirmação de salvamento.
+- **Botão Salvar:** ao ser acionado, abre sempre uma janela de seleção e confirmação. O usuário escolhe o que persistir, em vez de gravar automaticamente tudo o que estiver disponível.
+- **Escopo de salvamento:** conforme o contexto, permitir salvar somente dados do vídeo, somente dados do canal, canal e vídeos relacionados, vídeos selecionados ou resultados selecionados de pesquisa/playlist. Categorias adicionais, como comentários, transcrições e análises, poderão ser incluídas ou excluídas na janela.
+- **Estimativa:** quando tecnicamente viável, a janela deverá informar quantidade de entidades e estimativa do espaço necessário antes da confirmação.
+- **Sem salvamento implícito:** abrir páginas, abrir o painel, executar coleta pública ou consultar uma API não deve, isoladamente, gravar dados no acervo persistente.
+
+Somente os dados selecionados e confirmados serão persistidos entre sessões. Limpar os dados da extensão, remover o perfil ou desinstalar a extensão poderá provocar perda dessas informações; por isso, o backup será importante.
+
+### 7.3. Atualização dos registros e histórico
+
+Vídeos e canais deverão possuir identificadores estáveis do YouTube como chaves únicas, evitando duplicatas.
+
+Ao salvar novamente uma entidade já existente:
+- Os campos atuais do vídeo ou canal serão substituídos pelos valores mais recentes disponíveis.
+- Não serão criadas cópias duplicadas da mesma entidade.
+- O histórico de métricas será preservado.
+- Um novo ponto de histórico será acrescentado automaticamente com as métricas disponíveis no momento do salvamento confirmado.
+- O histórico não será ampliado por visitas ou coletas temporárias que não tenham sido salvas.
+
+A substituição dos dados atuais e a preservação do histórico são operações distintas. O salvamento deve ser transacional ou protegido contra falhas parciais, para não deixar entidades em estado inconsistente.
+
+### 7.4. Cache temporário
+
+O cache utilizado para navegação e exibição deverá ser separado das tabelas persistentes. Deve possuir política própria de expiração e limpeza, não ser tratado como acervo histórico e não ser incluído em backups como se fosse dado salvo pelo usuário, salvo se uma necessidade técnica específica for justificada.
+
+### 7.5. Miniaturas
+
+### 7.6. Miniaturas
 
 A estratégia preferencial será armazenar URLs das miniaturas e carregar as imagens quando necessário, evitando copiar indiscriminadamente arquivos de imagem para o banco.
 
-### 7.4. Gerenciamento
+### 7.7. Gerenciamento
 
 O usuário deverá poder consultar o tamanho aproximado do banco, limpar cache, excluir históricos específicos, excluir dados de determinados canais, excluir análises antigas, limpar legendas, exportar dados e restaurar backups.
 
@@ -653,8 +695,10 @@ A seção **Configurações** deverá organizar opções em páginas ou subseç�
 - Mostrar/ocultar módulos na grade inicial.
 - Definir ordem dos botões, se viável.
 - Preferências de idioma e aparência.
-- Frequência de coleta e atualização.
-- Configurações de cache, armazenamento e retenção.
+- Frequência de coleta pública temporária e atualização.
+- Configurações de cache temporário e seus limites.
+- Preferências padrão da janela Salvar, sem eliminar a confirmação explícita antes de cada gravação.
+- Categorias permitidas para salvamento: vídeos, canais, vídeos relacionados, comentários, transcrições e análises.
 - Privacidade, permissões e transparência sobre envio de dados a serviços externos.
 
 **E. Dados e manutenção**
@@ -921,7 +965,7 @@ As seguintes diretrizes deverão orientar o desenvolvimento:
 3. TypeScript como linguagem principal.
 4. WXT e Vite para desenvolvimento e builds.
 5. IndexedDB e Dexie.js para armazenamento.
-6. Dados mantidos localmente por padrão.
+6. Dados persistidos localmente somente após seleção e confirmação explícita do usuário; a coleta de navegação é temporária por padrão.
 7. APIs oficiais sempre que forem adequadas.
 8. Extração da página como mecanismo complementar.
 9. Cálculos estatísticos realizados pelo código.
@@ -949,8 +993,8 @@ As seguintes escolhas não devem ser tratadas como decisões finais:
 - Armazenamento e proteção dos tokens OAuth.
 - Estratégia definitiva de obtenção de legendas.
 - Parâmetros de criptografia do backup.
-- Política de retenção do histórico.
-- Frequência padrão de coleta.
+- Prazo e política de retenção do cache temporário.
+- Limites padrão de volume e retenção para comentários, transcrições e outros conteúdos textuais salvos.
 - Limites de consumo configuráveis.
 - Critérios estatísticos para identificar vídeos fora da curva.
 - Critérios de calibração das estimativas de CTR.
