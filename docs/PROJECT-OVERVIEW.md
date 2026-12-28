@@ -398,53 +398,46 @@ O banco será armazenado no próprio navegador, utilizando **IndexedDB + Dexie.j
 
 ### 7.1. Estrutura lógica prevista
 
+O esquema inicial será intencionalmente enxuto:
+
 | Tabela | Finalidade |
 |---|---|
 | videos | Dados atuais dos vídeos explicitamente salvos |
 | channels | Dados atuais dos canais explicitamente salvos |
-| statistics_history | Pontos históricos gerados em cada salvamento confirmado |
-| ai_analyses | Análises que o usuário decidir salvar |
-| subtitles | Transcrições e legendas incluídas em salvamentos confirmados |
-| search_history | Pesquisas persistidas somente se houver opção explícita para isso |
-| settings | Configurações |
-| cache | Cache temporário, separado dos dados persistentes |
-| jobs | Tarefas e investigações, conforme política de retenção |
-| providers | Configurações dos provedores |
-| backup_history | Histórico de backups |
+| statistics_history | Métricas válidas registradas em cada salvamento confirmado |
+| settings | Preferências não secretas da extensão |
+| jobs | Somente quando uma operação volumosa precisar ser retomada após suspensão/reinício |
 
-A estrutura definitiva será estabelecida durante o projeto técnico.
+Comentários, transcrições, análises de IA, pesquisas, provedores e histórico de backup terão estruturas próprias somente quando cada recurso entrar em implementação. O cache é efêmero e não é tabela do banco.
 
 ### 7.2. Política de coleta, salvamento e persistência
 
 A regra padrão será **coletar automaticamente, mas não persistir automaticamente**.
 
-- **Navegação normal:** informações públicas de vídeos, canais, página inicial, resultados de pesquisa, playlists e Shorts poderão ser coletadas para exibição e análise temporária. Não serão gravadas no banco persistente.
-- **Segundo plano:** com o painel fechado, a extensão poderá identificar páginas e coletar um conjunto básico de informações temporárias. Com o painel aberto, poderá realizar a coleta pública mais completa. Nenhuma dessas atividades autoriza persistência.
-- **Consultas por API:** a YouTube Data API v3 e a YouTube Analytics API somente serão chamadas após solicitação explícita do usuário. Os resultados permanecem temporários até a confirmação de salvamento.
-- **Botão Salvar:** ao ser acionado, abre sempre uma janela de seleção e confirmação. O usuário escolhe o que persistir, em vez de gravar automaticamente tudo o que estiver disponível.
-- **Escopo de salvamento:** conforme o contexto, permitir salvar somente dados do vídeo, somente dados do canal, canal e vídeos relacionados, vídeos selecionados ou resultados selecionados de pesquisa/playlist. Categorias adicionais, como comentários, transcrições e análises, poderão ser incluídas ou excluídas na janela.
-- **Conteúdo do salvamento:** para cada entidade selecionada, reunir e salvar os dados públicos disponíveis na coleta da página e os campos retornados pelas APIs que o usuário solicitou. Dados privados de Analytics somente serão incluídos quando houver autorização OAuth válida e o usuário selecionar essa categoria. Não preencher campos ausentes com suposições ou estimativas não identificadas.
-- **Estimativa:** quando tecnicamente viável, a janela deverá informar quantidade de entidades e estimativa do espaço necessário antes da confirmação.
-- **Sem salvamento implícito:** abrir páginas, abrir o painel, executar coleta pública ou consultar uma API não deve, isoladamente, gravar dados no acervo persistente.
+- **Navegação normal:** informações públicas poderão ser coletadas para exibição e análise temporária, sem gravação no banco persistente.
+- **Segundo plano:** a coleta parcial deve funcionar independentemente de o painel estar aberto ou fechado. A visibilidade do painel não é pré-requisito para coleta nem fonte de verdade do estado da aplicação.
+- **Painel aberto:** ao montar, a interface solicita explicitamente uma coleta mais completa do contexto atual.
+- **Consultas por API:** Data API e Analytics API somente serão chamadas após solicitação explícita. Os resultados permanecem temporários até confirmação de salvamento.
+- **Botão Salvar:** abre sempre uma janela de seleção e confirmação. Nenhum evento de navegação, abertura do painel ou consulta de API autoriza persistência por si só.
+- **Escopo:** conforme o contexto, permitir selecionar vídeo, canal, canal e vídeos relacionados, vídeos específicos ou resultados de pesquisa/playlist. Comentários, transcrições e análises são categorias opcionais e condicionadas à disponibilidade e permissões reais.
+- **Dados ausentes:** não preencher campos ausentes com suposições, zeros ou estimativas não identificadas.
+- **Estimativa:** quando tecnicamente viável, informar quantidade de entidades e espaço aproximado antes da confirmação.
 
-Somente os dados selecionados e confirmados serão persistidos entre sessões. Limpar os dados da extensão, remover o perfil ou desinstalar a extensão poderá provocar perda dessas informações; por isso, o backup será importante.
+Somente dados selecionados e confirmados serão persistidos entre sessões.
 
-### 7.3. Atualização dos registros e histórico
+### 7.3. Atualização, transações e histórico
 
-Vídeos e canais deverão possuir identificadores estáveis do YouTube como chaves únicas, evitando duplicatas.
+IDs estáveis do YouTube evitam duplicatas. Ao salvar novamente uma entidade, os campos atuais são atualizados e o histórico anterior é preservado.
 
-Ao salvar novamente uma entidade já existente:
-- Os campos atuais do vídeo ou canal serão substituídos pelos valores mais recentes disponíveis.
-- Não serão criadas cópias duplicadas da mesma entidade.
-- O histórico de métricas será preservado.
-- Um novo ponto de histórico será acrescentado automaticamente com as métricas disponíveis no momento do salvamento confirmado.
-- O histórico não será ampliado por visitas ou coletas temporárias que não tenham sido salvas.
+O salvamento pequeno usa uma transação IndexedDB curta. Operações volumosas usam jobs em lotes e checkpoints recuperáveis. Nenhuma transação pode aguardar rede, mensagens entre contextos, I/O externo, IA, timers ou interação humana: preparação ocorre antes do commit; notificação e atualização da UI ocorrem depois.
 
-A substituição dos dados atuais e a preservação do histórico são operações distintas. O salvamento deve ser transacional ou protegido contra falhas parciais, para não deixar entidades em estado inconsistente.
+Cada confirmação recebe um `operationId`. Repetições técnicas da mesma operação não podem duplicar registros nem pontos históricos; uma nova confirmação explícita é uma nova operação e pode gerar novo ponto.
+
+Cada métrica deve preservar origem, texto/valor bruto quando extraído do DOM, valor normalizado, unidade, precisão observável, `observedAt` (instante de leitura) e `savedAt` (instante de persistência). Valores abreviados/arredondados não podem ganhar dígitos inferidos; ausência não é zero. Sem timestamp confiável, não criar ponto temporal exato. Estimativas de IA ficam separadas das métricas observadas.
 
 ### 7.4. Cache temporário
 
-O cache utilizado para navegação e exibição deverá ser separado das tabelas persistentes. Deve possuir política própria de expiração e limpeza, não ser tratado como acervo histórico e não ser incluído em backups como se fosse dado salvo pelo usuário, salvo se uma necessidade técnica específica for justificada.
+O cache é um subsistema efêmero, fora do IndexedDB e do esquema lógico do banco. A política inicial é: memória para payloads; `storage.session` somente para metadados pequenos entre contextos; limite agregado de 8 MiB em `storage.session` (256 KiB por registro); limite de 32 MiB em memória, 2 MiB por item e 200 itens; TTL inicial de 5 minutos; descarte LRU ao atingir limites. Não truncar silenciosamente itens excedentes. Esses são limites internos conservadores, sujeitos a redução por benchmark e à validação dos tetos de cada navegador. Cache nunca entra no histórico ou backup.
 
 ### 7.5. Miniaturas
 
@@ -475,16 +468,9 @@ O usuário poderá conectar uma conta, solicitar um novo backup, acompanhar gera
 
 ### 8.3. Formato do arquivo
 
-Será criado um formato portátil, inicialmente com extensão própria, por exemplo `.ytib`. O arquivo poderá conter:
+O backup criptografado terá formato versionado, manifesto, integridade e dados necessários à restauração. A exportação JSON/CSV local é um recurso separado para interoperabilidade.
 
-- Dados do banco.
-- Metadados.
-- Versão do formato.
-- Manifesto.
-- Informações de integridade.
-- Dados necessários à restauração.
-
-Também poderá haver exportação em JSON e CSV para interoperabilidade, sem criptografia.
+Tanto exportações JSON/CSV quanto backups criptografados excluem chaves de API, tokens OAuth, refresh tokens, códigos de autorização, client secrets e material criptográfico de desbloqueio. Podem incluir apenas metadados não secretos dos provedores (nome/ID, preferências, modelo selecionado e limites). Após importar/restaurar, o usuário deverá inserir novamente as chaves e reconectar as contas. Tokens OAuth nunca são exportados, mesmo em backup criptografado.
 
 ### 8.4. Criptografia
 
@@ -760,18 +746,15 @@ A última simulação HTML aprovada pelo usuário, em 28/12/2026, é a referênc
 A segurança deverá fazer parte da arquitetura desde o início.
 
 Princípios:
-
-- Nenhuma chave de API será incluída no repositório.
-- Credenciais deverão ser configuradas pelo usuário.
-- Permissões de navegador serão restritas ao necessário.
-- OAuth será utilizado para serviços que exigem autorização.
-- Dados privados não serão coletados sem autorização.
-- A extensão informará quando dados forem enviados a serviços externos.
-- O usuário controlará o histórico armazenado.
-- Backups em nuvem serão criptografados antes do envio.
-- O agente terá ferramentas e permissões delimitadas.
-
-O armazenamento local do navegador não é automaticamente criptografado. IndexedDB e storage local não devem ser tratados como cofres de credenciais. A proteção de chaves e tokens exigirá decisões específicas de segurança.
+- Nenhuma chave de API será incluída no repositório ou bundle público.
+- Content scripts e páginas visitadas nunca recebem chaves ou tokens.
+- Mensagens entre contextos são validadas por origem, formato e autorização.
+- Segredos não aparecem em logs, relatórios de erro, exportações ou backups.
+- Exportações e backups excluem chaves, tokens OAuth, refresh tokens, códigos de autorização, client secrets e material criptográfico de desbloqueio.
+- Metadados não secretos de provedores podem ser exportados; após restauração, o usuário reinsere as chaves e reconecta as contas.
+- O armazenamento local do navegador não é um cofre contra malware, extensão comprometida ou acesso local privilegiado.
+- Backups são criptografados antes de sair do dispositivo; essa criptografia protege o arquivo armazenado/transportado, não um navegador já comprometido.
+- O usuário é informado quando conteúdo é enviado a serviços externos; permissões e escopos seguem o menor privilégio.
 
 ## 12. Desenvolvimento e testes
 
@@ -883,82 +866,19 @@ Chrome e Firefox apresentam diferenças operacionais. **Mitigação:** camada de
 
 ## 16. Estratégia de implementação
 
-O desenvolvimento deverá ocorrer por etapas, evitando construir todos os módulos simultaneamente.
+Esta é a mesma sequência canônica definida na [Seção 21.12 da arquitetura técnica](./TECHNICAL-ARCHITECTURE.md#2112-sequência-canônica-de-implementação). Não manter fases paralelas ou uma ordem alternativa neste documento.
 
-### Fase 1 — Fundação
+1. **Etapa 0 — Compatibilidade e riscos críticos:** builds Chrome/Firefox, painéis, mensageria, navegação SPA, recuperação após suspensão, IndexedDB mínimo, cache limitado e prova OAuth por navegador.
+2. **Etapa 1 — Coleta pública mínima e painel vertical:** detectar contextos prioritários, coletar dados públicos disponíveis e exibir proveniência/indisponibilidade, sem persistência automática.
+3. **Etapa 2 — Banco, primeiro salvamento e exportação local:** seleção/confirmação, deduplicação, histórico preciso, jobs para operações volumosas e exportação/importação JSON versionada com validação e confirmação.
+4. **Etapa 3 — Painel contextual completo:** ferramentas, configurações, pesquisa, playlists, Shorts e recursos textuais conforme fontes e permissões validadas.
+5. **Etapa 4 — YouTube Data API v3:** chave do usuário, consultas explícitas, orçamento por endpoint, preferência por IDs conhecidos, paginação e alertas.
+6. **Etapa 5 — Análises e agente IA:** cálculos determinísticos, interpretação IA e integração inicial de um provedor extensível.
+7. **Etapa 6 — YouTube Analytics OAuth:** somente após aprovação da prova de conceito e validação de redirects, escopos e políticas.
+8. **Etapa 7 — Backup e restauração:** backup criptografado, integridade, retenção e restauração segura, sem segredos exportados.
+9. **Etapa 8 — Estabilização e distribuição:** compatibilidade, testes, acessibilidade, documentação, privacidade e publicação.
 
-- Criar o repositório.
-- Configurar TypeScript.
-- Configurar WXT e Vite.
-- Preparar builds Chrome e Firefox.
-- Criar estrutura modular.
-- Implementar configurações básicas.
-- Criar camada de compatibilidade.
-
-### Fase 2 — Banco e coleta
-
-- Implementar IndexedDB e Dexie.js.
-- Criar tabelas.
-- Implementar coleta de informações de vídeos e canais.
-- Criar cache.
-- Criar histórico de métricas.
-
-### Fase 3 — Painel contextual
-
-- Detectar páginas de vídeos e canais.
-- Integrar interface ao YouTube.
-- Exibir informações coletadas.
-- Implementar atualização manual.
-- Integrar painel de legendas.
-
-### Fase 4 — Análise estatística
-
-- Calcular crescimento.
-- Comparar vídeos e canais.
-- Identificar vídeos fora da curva.
-- Implementar análise de tendências.
-
-### Fase 5 — Inteligência artificial
-
-- Criar área de configurações de provedores de IA no painel.
-- Criar gerenciador de provedores.
-- Integrar Kilo Gateway.
-- Integrar OpenRouter.
-- Preparar adaptadores adicionais.
-- Criar modo de análise rápida.
-- Implementar agente.
-- Criar sistema de ferramentas e permissões.
-- Implementar controle de consumo.
-
-### Fase 6 — Análises especializadas
-
-- SEO.
-- Palavras-chave.
-- Comentários.
-- Estimativa de desempenho.
-- Análise de miniaturas.
-- Pesquisa de oportunidades.
-
-### Fase 7 — Backup
-
-- Criar área de configurações de backup no painel.
-- Implementar exportação.
-- Implementar criptografia.
-- Integrar Google Drive.
-- Integrar Dropbox.
-- Implementar retenção de duas versões.
-- Implementar restauração segura.
-
-### Fase 8 — Estabilização e distribuição
-
-- Testes de compatibilidade.
-- Correções.
-- Documentação.
-- Política de privacidade.
-- Preparação das versões públicas.
-- Publicação no GitHub e nas lojas.
-
-A ordem poderá ser ajustada conforme dependências técnicas identificadas durante o desenvolvimento.
+A ordem só poderá mudar mediante justificativa técnica registrada, sem remover requisitos aprovados.
 
 ## 17. Diretrizes arquiteturais
 
@@ -1064,35 +984,20 @@ Este arquivo registra a visão e a especificação do Sherlock Tube, incluindo d
 
 ---
 
-## Decisões técnicas complementares após auditoria (28/12/2026)
+## Decisões técnicas complementares após auditorias (28/12/2026)
 
-Esta seção resume as decisões técnicas que refinam a visão do produto. Para detalhes de implementação, critérios de aceite e referências, consultar [TECHNICAL-ARCHITECTURE.md — Seção 21](./TECHNICAL-ARCHITECTURE.md#21-decisões-técnicas-resultantes-da-auditoria-28122026). Em caso de divergência, a Seção 21 da arquitetura técnica prevalece sobre descrições técnicas anteriores deste documento.
+Esta seção resume decisões obrigatórias. A especificação detalhada e suas referências estão na Seção 21 da arquitetura técnica, que prevalece em caso de conflito.
 
-### Compatibilidade e validação antecipada
+- Chrome e Firefox exigem adaptadores próprios para painel lateral; validar ambos na Etapa 0.
+- A coleta parcial em segundo plano não depende de detectar se o painel está aberto. Ao montar, a UI solicita coleta completa.
+- React é fonte de verdade do estado transitório da interface; IndexedDB/Dexie é fonte de verdade dos dados duráveis; o service worker apenas coordena e não mantém estado essencial em memória.
+- Cache efêmero fora do banco: memória e `storage.session` apenas para metadados, com limites e TTL definidos na arquitetura.
+- Transações nunca incluem rede, mensageria, I/O externo, IA ou espera; operações volumosas usam jobs recuperáveis.
+- Histórico registra proveniência, precisão, `observedAt` e `savedAt`; não inventa precisão para métricas arredondadas.
+- Comentários e transcrições têm fontes e permissões diferentes. A API oficial de captions não permite baixar livremente legendas de vídeos de terceiros; a funcionalidade ampla depende de prova de conceito e fonte validada.
+- Quotas são orçadas por endpoint e operação; IDs conhecidos têm prioridade sobre pesquisa.
+- OAuth é testado separadamente em Chrome e Firefox na Etapa 0, sem presumir redirect/client equivalentes.
+- Exportação e importação JSON versionadas são obrigatórias junto ao primeiro fluxo de salvamento.
+- Segredos são excluídos de toda exportação e backup, inclusive criptografado; o usuário reinsere chaves e reconecta OAuth após restauração.
+- A sequência única de implementação é a da Seção 16 deste documento e Seção 21.12 da arquitetura técnica.
 
-- Chrome e Firefox continuam sendo os primeiros navegadores-alvo, mas seus painéis laterais exigem adaptadores próprios: `sidePanel` no Chromium e `sidebarAction`/configuração correspondente no Firefox.
-- WXT, React, TypeScript e Dexie.js continuam como stack recomendada, ainda sujeita à prova de conceito antes de ser consolidada.
-- A primeira etapa técnica deverá validar os painéis, comunicação entre contextos, coleta SPA, armazenamento temporário e uma prova de conceito OAuth nos dois navegadores. OAuth/Analytics completo permanece em etapa posterior.
-- Playwright será usado onde o suporte a extensões for comprovado, especialmente em Chromium. Firefox terá estratégia de teste própria; não presumir equivalência automática entre os dois ambientes.
-
-### Coleta, cache e persistência
-
-- A coleta parcial em segundo plano continua sendo requisito, mesmo com o painel fechado. Abrir o painel permite coleta mais completa.
-- Toda coleta de navegação e todo resultado de API permanecem temporários até o usuário selecionar e confirmar o salvamento.
-- O cache é efêmero e separado do banco persistente; não é uma tabela do acervo, não entra em backup e pode ser descartado sem afetar os dados salvos. TTL e limites serão definidos por benchmark.
-- Salvamentos pequenos devem ser transacionais. Operações volumosas devem usar jobs em lotes, checkpoints e recuperação após suspensão/reinício, sem manter transações abertas durante rede ou processamento externo.
-- A repetição técnica da mesma operação deve ser idempotente. Uma nova confirmação legítima deve continuar acrescentando um novo ponto ao histórico.
-- O histórico deve distinguir instante de observação, instante de salvamento, origem e identificador da operação. Estimativas de IA nunca serão apresentadas como métricas oficiais.
-
-### Fontes, APIs e segurança
-
-- Comentários e transcrições são recursos distintos e não têm disponibilidade universal. A extensão deve informar a fonte e diferenciar indisponibilidade, ausência de faixa, falta de consulta e erro.
-- A YouTube Data API v3 continua sendo acionada somente por solicitação explícita. O controle de quota deverá considerar endpoint, paginação, estimativa e consumo conhecido, com valores revisáveis conforme a documentação oficial.
-- A arquitetura OAuth será validada cedo, mas a conexão do YouTube Analytics e as consultas privadas permanecem condicionadas à autorização do proprietário do canal.
-- Conteúdo de páginas é entrada não confiável; content scripts não recebem credenciais. Mensagens entre contextos são validadas. O armazenamento local do navegador não será descrito como cofre de segredos.
-
-### Sequência incremental revisada
-
-A ordem técnica passa a ser: **Etapa 0 — prova de compatibilidade e riscos críticos; Etapa 1 — coleta pública mínima e painel vertical; Etapa 2 — banco, salvamento e histórico; Etapa 3 — painel contextual completo; Etapa 4 — YouTube Data API; Etapa 5 — análises e agente IA; Etapa 6 — YouTube Analytics OAuth; Etapa 7 — backup e restauração; Etapa 8 — estabilização e distribuição.**
-
-Essa sequência organiza a implementação sem reduzir o escopo aprovado do Sherlock Tube. Cada etapa deverá entregar uma capacidade utilizável, ter critérios de aceite e preservar as regras de produto: coleta temporária por padrão, persistência somente com confirmação e nenhuma operação destrutiva sem autorização.
