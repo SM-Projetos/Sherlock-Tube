@@ -2,7 +2,7 @@
 
 > **Status:** planejamento e especificação inicial; não representa funcionalidades já implementadas.  
 > **Natureza:** projeto open-source.  
-> **Objetivo:** desenvolver uma extensão de navegador para inteligência, pesquisa e análise de conteúdo do YouTube.
+> **Objetivo principal:** otimização estratégica de SEO e desempenho de conteúdo no YouTube, apoiada por descoberta de oportunidades, coleta e análise de dados e inteligência artificial.
 
 ## Documentos de referência
 
@@ -11,64 +11,53 @@
 
 ## 1. Visão geral
 
-O Sherlock Tube será uma extensão de navegador voltada à inteligência e análise de conteúdo do YouTube. A referência funcional inclui ferramentas como vidIQ e TubeBuddy, mas a proposta é construir uma solução própria que combine coleta de dados, histórico de métricas, análise estatística, inteligência artificial e um agente capaz de executar investigações em várias etapas.
+O Sherlock Tube será uma extensão de navegador para **descoberta de oportunidades, inteligência competitiva e otimização de conteúdo para YouTube**, tendo SEO e estratégia editorial como finalidade principal.
 
-A ferramenta não deverá ser apenas um painel de estatísticas. Seu propósito é ajudar o usuário a responder perguntas como:
+A coleta de dados não é o fim do produto: é a base de evidências que alimenta mecanismos de comparação, cálculos locais e agentes de IA. O resultado esperado é ajudar o usuário a decidir **o que produzir, como posicionar o conteúdo e como apresentá-lo**.
 
-- Quais assuntos estão ganhando popularidade?
-- Quais vídeos apresentam desempenho muito acima do padrão do próprio canal?
-- Quais canais estão crescendo mais rapidamente?
-- Quais temas apresentam oportunidades de produção?
-- Quais títulos e miniaturas parecem ter maior potencial de atrair cliques?
-- O que os comentários revelam sobre os interesses do público?
-- Quais características aparecem nos vídeos de melhor desempenho de determinado nicho?
-- Que conteúdo vale a pena produzir considerando os dados disponíveis?
+A plataforma pretende descobrir vídeos e oportunidades fora da curva, inclusive em canais pequenos. Essa capacidade depende de uma fonte cujo uso permita legalmente a comparação pretendida. As políticas atuais da YouTube API restringem a agregação de API Data entre canais de proprietários diferentes e proíbem scraping das aplicações do YouTube. Portanto, a comparação automatizada de concorrentes baseada em dados da API permanece bloqueada até validação formal de conformidade ou adoção de outra fonte com direitos e termos compatíveis. Não prometer essa capacidade como funcionalidade já viável.
 
-A extensão combinará informações públicas, dados privados autorizados do próprio canal, histórico coletado ao longo do tempo e análises realizadas por IA.
+As entregas de inteligência deverão incluir:
+- **SEO e descoberta:** palavras-chave, tags disponíveis e sugeridas, títulos e descrições adequados ao tema e à intenção de busca.
+- **Apresentação:** conceito de thumbnail/capa, composição, elementos visuais e texto curto sugerido.
+- **Estratégia editorial:** temas, ângulos, lacunas de conteúdo e oportunidades de diferenciação.
+- **Produção:** estrutura e roteiro fundamentados em pesquisa, concorrência, público e objetivo do canal.
+
+A ferramenta não deverá prometer posições, visualizações, CTR ou crescimento garantidos. Recomendações são hipóteses fundamentadas, não previsões certas. A extensão combinará informações públicas, dados privados autorizados do próprio canal, histórico coletado ao longo do tempo e análises realizadas por IA.
+
+A referência funcional inclui ferramentas como vidIQ e TubeBuddy, mas a proposta é construir uma solução própria que integre descoberta, coleta, análise estatística, inteligência artificial e um agente capaz de executar investigações em várias etapas.
 
 ## 2. Objetivos principais
 
-1. Transformar a página do YouTube em um ambiente de pesquisa e análise.
-2. Disponibilizar informações relevantes sobre vídeos e canais sem exigir navegação constante entre ferramentas.
-3. Construir histórico próprio de métricas para identificar crescimento, tendências e mudanças de desempenho.
-4. Oferecer análises estatísticas e interpretativas com auxílio de IA.
-5. Permitir pesquisas em linguagem natural por meio de um agente com acesso controlado às ferramentas da extensão.
-6. Manter os dados do usuário em armazenamento local por padrão.
-7. Permitir backup e restauração por arquivos ou serviços de nuvem.
-8. Funcionar em diferentes navegadores a partir de uma única base de código.
-9. Ser modular, extensível, seguro e sustentável para manutenção.
+1. Descobrir oportunidades de conteúdo e vídeos fora da curva em temas, nichos e canais pesquisados.
+2. Transformar dados coletados em recomendações práticas de SEO e estratégia para YouTube.
+3. Gerar análises e sugestões fundamentadas de títulos, descrições, tags, thumbnails, temas e roteiros.
+4. Comparar vídeos e canais, identificar padrões, lacunas e sinais de desempenho excepcional.
+5. Construir histórico apenas para dados e finalidades cuja retenção seja permitida, com acompanhamento autorizado e cadência explícita.
+6. Disponibilizar informações relevantes sobre vídeos e canais sem exigir navegação constante entre ferramentas.
+7. Permitir pesquisas em linguagem natural por meio de agentes com acesso controlado às ferramentas da extensão.
+8. Manter os dados do usuário em armazenamento local por padrão, com backup e restauração sob controle do usuário.
+9. Funcionar em diferentes navegadores a partir de uma base de código modular, segura e sustentável.
 
 ## 3. Funcionamento geral
 
 A arquitetura conceitual será dividida em três camadas.
 
+
 ### 3.1. Camada de coleta
 
-Responsável por obter informações do YouTube por meio de:
+A coleta deverá usar somente fontes documentadas, autorizadas e compatíveis com os termos aplicáveis: YouTube Data API v3 para operações documentadas e permitidas; YouTube Analytics API exclusivamente para canais autorizados via OAuth; dados fornecidos diretamente pelo usuário e arquivos que ele tenha direito de utilizar; integrações externas com licença/termos compatíveis. Metadados de contexto da navegação poderão identificar URL/recurso, mas isso não autoriza extrair dados do DOM, estado interno, endpoints privados ou conteúdo das aplicações do YouTube.
 
-- Dados disponíveis diretamente na página, no DOM e nas informações públicas carregadas pelo próprio YouTube.
-- YouTube Data API v3, somente após uma ação explícita do usuário que solicite a consulta.
-- YouTube Analytics API, somente após solicitação explícita e autorização OAuth do proprietário do canal.
-- Legendas e transcrições disponibilizadas pelo player, quando tecnicamente acessíveis.
+Não implementar scraping das páginas/aplicações do YouTube, chamadas a endpoints internos não documentados, nem aquisição de dados raspados por terceiros. A coleta via API não concede automaticamente direito de agregar, derivar métricas ou reter dados sem limite.
 
-A coleta de navegação é automática e temporária: serve para contextualizar o painel e permitir análises durante a sessão, mas não grava por si só dados no banco persistente. A persistência ocorre somente após confirmação do usuário na janela de salvamento. O Invidious não fará parte das fontes ou dependências do projeto.
+Persistência, retenção, atualização, agregação e compartilhamento deverão respeitar a classificação de cada dado (Authorized Data ou Non-Authorized Data), consentimento, políticas vigentes e limites descritos na arquitetura técnica. A confirmação na janela Salvar não substitui permissões ou direitos exigidos pela plataforma.
+
 
 ### 3.2. Camada de processamento e inteligência
 
-Responsável por transformar os dados coletados em informações úteis. Inclui:
+Responsável por transformar entradas cujo uso seja permitido em informações úteis: processamento estatístico somente sobre conjuntos cuja agregação e derivação sejam permitidas; comparação de dados próprios/autorizados e de fontes licenciadas; análise qualitativa de títulos, descrições e miniaturas fornecidos legitimamente; análise de comentários quando fonte, retenção e transmissão forem permitidas; pesquisa de palavras-chave com distinção entre sinais de oferta e dados reais de demanda; um provedor inicial de IA; agente de pesquisa com ferramentas de escopo limitado.
 
-- Processador estatístico.
-- Motor de comparação.
-- Analisador de tendências.
-- Analisador de títulos e descrições.
-- Analisador de miniaturas.
-- Analisador de comentários.
-- Sistema de palavras-chave.
-- Estimador de desempenho.
-- Gerenciador de provedores de IA.
-- Agente de pesquisa e investigação.
-
-Os cálculos matemáticos deverão ser realizados por código convencional sempre que possível. A IA ficará principalmente responsável por interpretação, contextualização, síntese e raciocínio.
+Os cálculos determinísticos permanecem no código. A IA interpreta evidências, explicita incertezas e produz recomendações. Nenhum módulo poderá transformar dados da YouTube API em métricas derivadas ou agregações proibidas pelas políticas aplicáveis. A viabilidade de cada análise deve ser verificada antes de sua implementação.
 
 ### 3.3. Camada de apresentação
 
@@ -76,116 +65,76 @@ A interface principal será um **painel lateral nativo do navegador, aberto à d
 
 Responsável por apresentar:
 - Painel lateral com navegação por botões em grade.
-- Visão geral e contexto da página atual.
-- Análises de vídeos e canais.
-- Pesquisa, comparação, tendências e monitoramento.
-- Transcrições completas com timestamps e cópia.
-- Agente de IA.
-- Configurações centralizadas, incluindo provedores de IA, API do YouTube e backup.
-- Histórico, armazenamento, exportação e restauração.
+- Visão geral e contexto do recurso selecionado.
+- Análises de vídeos/canais dentro das permissões e fontes aprovadas.
+- Pesquisa e descoberta com indicação explícita de fonte, viés e limites.
+- Watchlist e snapshots somente após autorização específica e validação de conformidade.
+- Legendas/transcrições apenas nos casos em que a obtenção seja tecnicamente e juridicamente permitida.
+- Agente de IA e recomendações de SEO/conteúdo.
+- Configurações, um provedor inicial de IA, fontes de dados e backup.
+- Histórico sujeito a retenção, atualização e exclusão obrigatórias.
 
-A página do YouTube será uma fonte contextual: quando o usuário estiver em um vídeo ou canal, o painel identificará a página e apresentará os dados pertinentes. Em outros sites, o painel continuará disponível para pesquisas e análises que não dependam de uma página do YouTube.
+A URL do YouTube será um contexto de navegação: o painel poderá identificar rota e ID do recurso. Dados do vídeo/canal só serão consultados por fonte documentada após ação explícita ou autorização prévia delimitada; a página não será raspada nem usada como fonte de conteúdo. Em outros sites, o painel continuará disponível para pesquisas e análises que não dependam de uma página do YouTube.
 
 ## 4. Funcionalidades
 
+
 ### 4.1. Análise de vídeos
 
-Ao abrir um vídeo, a extensão deverá identificar e apresentar os dados disponíveis:
+Ao receber um ID/URL ou selecionar um resultado de uma fonte permitida, a extensão poderá apresentar os campos que essa fonte disponibilizar e cujo uso seja permitido: título, descrição, canal, ID, data, duração, miniatura, estatísticas públicas, tags, categoria e metadados. A origem, o instante de observação, a classificação de autorização e o prazo de retenção devem acompanhar os dados.
 
-- Título e descrição.
-- Nome e identificador do canal.
-- Identificador do vídeo.
-- Data de publicação e duração.
-- Miniatura.
-- Visualizações.
-- Curtidas e comentários, quando disponíveis.
-- Tags, categoria e demais metadados, quando disponíveis.
-- Informações públicas do canal.
-- Legendas e transcrição, quando disponíveis.
+A identificação de URL não equivale à coleta de conteúdo. Não extrair esses campos do DOM ou do estado interno do YouTube. Dados deverão vir da API documentada, de materiais fornecidos pelo usuário ou de fonte licenciada. A persistência exige confirmação na janela Salvar e continua sujeita às regras de retenção da origem.
 
-A extensão deverá identificar automaticamente o vídeo atual e apresentar os dados públicos disponíveis por meio de coleta temporária. Poderá reutilizar dados temporários ainda recentes durante a navegação, evitando requisições redundantes. A navegação e a exibição no painel não deverão consultar nem gravar dados persistentes no banco. Dados previamente salvos poderão ser consultados como acervo local, mas não substituirão silenciosamente a coleta temporária atual.
 
 ### 4.2. Análise de canais
 
-A ferramenta deverá permitir examinar canais públicos, incluindo:
+A ferramenta poderá exibir informações de canais obtidas por fonte permitida, como nome, ID, descrição, data de criação, estatísticas e vídeos recentes, sempre com proveniência, data e limites de uso.
 
-- Nome, identificação e descrição.
-- Data de criação, quando disponível.
-- Número de inscritos.
-- Total de visualizações.
-- Quantidade de vídeos.
-- Frequência de publicação.
-- Vídeos recentes e vídeos mais populares.
-- Desempenho individual dos vídeos.
-- Crescimento observado pelo histórico da extensão.
+Comparações entre canais, padrões de crescimento e desempenho relativo somente poderão ser habilitados quando a fonte e os termos permitirem a agregação e a derivação pretendidas. A API Data do YouTube não poderá ser agregada entre diferentes content owners. Até validação formal, limitar o uso a visualização individual permitida, dados do próprio usuário ou fontes licenciadas.
 
-Também deverá ser possível comparar dois ou mais canais, identificar diferenças de crescimento, assuntos de melhor desempenho e padrões de publicação. As informações obtidas durante a navegação serão temporárias; um canal somente será incorporado ao acervo persistente após confirmação explícita do usuário na janela **Salvar**.
+### 4.3. Histórico e acompanhamento de métricas
 
-### 4.3. Histórico de métricas
+O histórico não será um arquivo ilimitado de dados públicos. Dados de Analytics e estatísticas obtidos como Authorized Data poderão ser mantidos somente pelo tempo necessário à finalidade consentida, com revalidação da autorização pelo menos a cada 30 dias. Non-Authorized Data obtidos por YouTube API não poderão permanecer armazenados por mais de 30 dias; ao atingir o prazo, deverão ser atualizados ou excluídos. Revogação feita no cliente exige exclusão dos dados associados em até 7 dias; revogação nas configurações de segurança do Google ou token que não possa ser renovado exige exclusão nos prazos oficiais aplicáveis, atualmente até 30 dias. Dados de outras fontes seguem seus contratos, licenças e regras de retenção.
 
-Este será um dos recursos centrais, mas o histórico persistente será construído somente para entidades que o usuário decidir salvar. A navegação normal não criará pontos históricos no banco. Quando o usuário confirmar o salvamento de um vídeo ou canal, o sistema registrará automaticamente as métricas disponíveis naquele momento. Em salvamentos posteriores, os dados atuais da entidade serão substituídos pelos valores mais recentes, enquanto os pontos anteriores de histórico de métricas serão preservados e um novo ponto será acrescentado.
+O histórico de métricas de canal próprio/autorizado poderá registrar snapshots periódicos quando o usuário ativar uma watchlist, escolher recursos, definir frequência e aceitar o orçamento. A watchlist é uma autorização separada do salvamento manual: pode ser pausada ou cancelada. Não haverá monitoramento silencioso ou ilimitado.
 
-O histórico permitirá calcular:
+A extensão deverá distinguir valor atual, snapshot histórico, dado expirado e dado removido. Não apresentar como atual uma observação antiga. O histórico de dados de terceiros não será mantido nem agregado fora dos limites permitidos.
 
-- Crescimento absoluto e percentual.
-- Velocidade de crescimento.
-- Média de visualizações por período.
-- Aceleração ou desaceleração.
-- Desempenho relativo.
-- Evolução de canais e vídeos.
 
-Exemplo ilustrativo:
+### 4.4. Descoberta e identificação de vídeos fora da curva
 
-| Vídeo | Primeira coleta | Segunda coleta | Terceira coleta |
-|---|---:|---:|---:|
-| Vídeo A | 10.000 | 13.000 | 18.000 |
-| Vídeo B | 20.000 | 20.800 | 21.500 |
+A descoberta terá dois caminhos técnicos, mas sua disponibilidade depende da fonte e das permissões:
 
-**Limitação:** não há garantia de acesso ao histórico completo de métricas públicas de concorrentes. O histórico próprio começa a ser construído a partir do momento em que a extensão realiza as primeiras coletas.
+1. Pesquisa por termo: localiza recursos por consulta, idioma, região e período usando endpoints oficiais. É busca ranqueada, enviesada e incompleta; não representa amostra aleatória do YouTube.
+2. Varredura de canais-semente: quando permitido, parte de canais indicados pelo usuário e consulta a playlist de uploads para identificar publicações recentes. Canais adicionais só podem ser incorporados por critérios documentados e dentro do orçamento. Esse caminho não elimina restrições de agregação da API.
 
-### 4.4. Identificação de vídeos fora da curva
+**Bloqueio de conformidade:** as políticas da YouTube API proíbem agregar API Data de canais pertencentes a diferentes proprietários, salvo a exceção para canais sob o mesmo content owner reconhecido pelo YouTube, com visualização restrita a esse proprietário. Também restringem a criação de dados/métricas derivados de API Data. Não implementar score comparativo entre concorrentes, ranking de outliers multi-canal ou benchmark de nicho com API Data até obter confirmação formal de que o caso de uso é permitido ou substituir a fonte por dados licenciados com direitos explícitos. A autorização de um usuário para consultar um canal não autoriza agregar dados de outros proprietários.
 
-A extensão deverá identificar conteúdos cujo desempenho seja significativamente superior ao padrão de seus respectivos canais. A análise poderá considerar:
+Para conjunto permitido — por exemplo, dados autorizados de canais sob o mesmo content owner — a proposta estatística inicial será: baseline com até 30 uploads mais recentes do mesmo formato e faixa etária; faixas etárias 0–7, 8–30, 31–90 e mais de 90 dias; vídeos com menos de 7 dias não recebem rótulo definitivo; amostra mínima de 10 vídeos comparáveis para mediana de canal; grupo de nicho com pelo menos 30 vídeos independentes somente se a agregação for permitida. Razão inicial = visualizações do candidato / mediana do grupo comparável. Razão ≥3 é sinal provisório, não prova isolada. “Outlier confirmado” exige também percentil no grupo permitido, revisão de formato/idade e proveniência íntegra. Sem isso, usar “candidato para revisão”.
 
-- Visualizações atuais e idade do vídeo.
-- Média de visualizações dos demais vídeos.
-- Velocidade de crescimento.
-- Relação entre visualizações e inscritos.
-- Desempenho de vídeos semelhantes.
-- Popularidade do assunto.
-- Histórico disponível.
+Shorts não será inferido apenas pela duração. Exigir sinal explícito e verificável; se ausente, marcar formato desconhecido e não misturar com vídeos longos. Em investigações com muitos candidatos, registrar o total testado e tratar extremos como hipóteses sujeitas a falsos positivos. Não afirmar significância estatística sem teste adequado.
 
-Não deverá utilizar somente a quantidade absoluta de visualizações: o contexto do canal e a idade do vídeo são essenciais.
+A fórmula é ponto de partida para dados cujo tratamento seja permitido; não autoriza processar API Data em desacordo com os termos. O piloto deverá avaliar pelo menos 100 vídeos de fontes permitidas, distribuídos por múltiplos canais/grupos, com revisão humana dos rótulos antes de ajustar limiares. A interface mostrará fonte, data de observação, tamanho/composição da amostra, critérios, campos ausentes e confiança. Não inferir CTR, impressões, alcance, retenção ou aceleração a partir de visualizações isoladas.
 
-### 4.5. Pesquisa de nichos e oportunidades
 
-Recursos previstos:
+### 4.5. Pesquisa de nichos, concorrentes e oportunidades
 
-- Encontrar canais de determinado segmento.
-- Pesquisar vídeos por tema.
-- Identificar assuntos recorrentes.
-- Descobrir conteúdos com desempenho elevado.
-- Encontrar canais emergentes.
-- Identificar assuntos presentes em diferentes canais.
-- Detectar oportunidades de produção.
-- Comparar concorrentes.
+Recursos previstos, condicionados à fonte e ao uso permitido: pesquisa por termos e perguntas; canais-semente informados pelo usuário; listagem de uploads recentes quando API e finalidade permitirem; filtros suportados; análise de temas em conteúdo fornecido pelo usuário ou fontes licenciadas; watchlist de recursos autorizados com frequência, orçamento, pausa e cancelamento; apresentação dos resultados da busca oficial sem modificá-los, misturá-los ou substituí-los.
 
-A IA poderá analisar os resultados e apresentar oportunidades fundamentadas nos dados coletados.
+A YouTube Data API pode descobrir IDs, mas a busca é ranqueada e não é amostra representativa. Limites iniciais por investigação: até 5 consultas de busca, 2 páginas por consulta, 10 canais-semente, até 30 uploads recentes por canal e 300 IDs enriquecidos. Expansão exige nova confirmação. Separar bucket diário de search.list do orçamento dos demais endpoints. Ao atingir o teto, parar ou pedir autorização; não contornar limites por rotação de chaves. Reduzir candidatos antes de degradar a qualidade da amostra.
 
-### 4.6. SEO e palavras-chave
+A comparação de API Data entre proprietários distintos permanece bloqueada conforme a Seção 4.4. Não usar DOM, endpoints internos ou scraping para contornar a restrição.
 
-O módulo deverá oferecer:
 
-- Análise de títulos e descrições.
-- Identificação de palavras-chave encontradas.
-- Extração de termos recorrentes.
-- Comparação entre vídeos.
-- Identificação de assuntos relacionados.
-- Sugestões de palavras-chave.
-- Análise de coerência entre título, descrição e conteúdo.
-- Identificação de padrões em vídeos de bom desempenho.
+### 4.6. SEO, posicionamento e recomendações de conteúdo
 
-A ferramenta deverá diferenciar palavras-chave efetivamente encontradas de sugestões produzidas pela IA.
+Este módulo representa o objetivo principal do Sherlock Tube, mas deverá distinguir **demanda de busca**, **oferta de conteúdo observada** e **hipóteses editoriais**.
+
+A Data API do YouTube não fornece volume de busca, dificuldade de palavra-chave nem demanda real. Termos encontrados em títulos, descrições e tags são sinais de oferta/linguagem utilizada, não prova de procura. Autocomplete, endpoints internos e scraping não serão usados como fonte não documentada. Métrica de demanda só poderá ser exibida quando vier de fonte identificada, licenciada/permitida e com metodologia conhecida. Sem fonte de demanda, chamar o resultado de “hipótese de oportunidade baseada em conteúdo observado”, nunca de demanda comprovada.
+
+Entregas de IA, quando houver contexto legítimo e suficiente: (1) títulos com justificativa de clareza, intenção e diferenciação; (2) descrições naturais, coerentes e sem repetição artificial; (3) briefings de thumbnail com composição, foco e texto opcional; (4) temas e ângulos com evidências e limitações; (5) roteiros alinhados ao público e objetivo; (6) tags como recurso secundário e opcional, separando termos observados de sugestões. A documentação oficial do YouTube informa que título, miniatura e descrição são mais importantes para descoberta e que tags têm papel mínimo, exceto em casos como erros comuns de grafia. Não priorizar tags como principal alavanca de SEO.
+
+Cada recomendação indicará origem dos dados, evidências permitidas, justificativa, limitações e confiança. Distinguir dado observado, cálculo autorizado, inferência e conteúdo criativo. Não prometer posicionamento, visualizações, CTR ou resultados garantidos.
 
 ### 4.7. Análise de comentários
 
@@ -201,196 +150,119 @@ Quando os comentários estiverem disponíveis, a extensão poderá:
 
 A IA deverá trabalhar com amostras ou conjuntos de comentários compatíveis com os limites de coleta e processamento.
 
+
 ### 4.8. Analisador de títulos e miniaturas
 
-O módulo avaliará o potencial de desempenho de um vídeo considerando:
+O módulo poderá avaliar qualitativamente título e miniatura quando o usuário fornecer o material ou quando a fonte permitir seu uso. Considerar clareza da promessa, coerência entre título e miniatura, legibilidade, hierarquia visual, adequação ao público/idioma/formato, diferenciação editorial e consistência com o conteúdo real.
 
-- Título e miniatura.
-- Nome e contexto do canal.
-- Descrição e tema do vídeo.
-- Coerência entre título e miniatura.
-- Clareza da proposta.
-- Capacidade de despertar interesse.
-- Comparação com conteúdos semelhantes.
-- Histórico de vídeos comparáveis.
+A análise visual exige modelo com capacidade de visão e envio explícito da imagem ao provedor. Se o provedor não aceitar imagens, oferecer apenas análise textual ou solicitar imagem por fluxo compatível.
 
-Os resultados poderão incluir avaliação qualitativa, pontuação por critérios, pontos fortes e fracos, sugestões de melhoria, estimativa de potencial de CTR quando houver dados suficientes e nível de confiança.
+CTR real exige impressões e cliques do Analytics do canal autorizado. Sem esses dados, não gerar estimativa numérica de CTR: apresentar checklist qualitativo e hipóteses identificadas como tais.
 
-**Distinção fundamental:**
-
-- **CTR real:** depende de impressões e cliques. Esses dados são privados e exigem acesso autorizado ao canal.
-- **Potencial estimado de CTR:** avaliação experimental baseada em características do conteúdo e referências comparáveis.
-
-A extensão não deverá apresentar estimativas da IA como métricas reais. Quando não houver base suficiente para uma estimativa numérica, deverá apresentar somente avaliação qualitativa.
 
 ### 4.9. Legendas e transcrições
 
-O módulo deverá obter e exibir a **transcrição completa** do vídeo em uma caixa de texto no painel lateral. Não deverá reproduzir legendas em tempo real nem sincronizar a transcrição com a reprodução do vídeo, pois essa função já é oferecida pelo próprio YouTube.
+Não prometer transcrição completa de vídeos públicos de terceiros. A API oficial captions.list lista faixas, mas não entrega o texto; captions.download exige permissão para editar as legendas do vídeo e escopos OAuth apropriados. Não é solução geral para obter transcrições de concorrentes.
 
-O módulo deverá permitir:
-- Ativar ou desativar o recurso.
-- Selecionar e salvar o idioma preferencial.
-- Definir se a obtenção temporária da transcrição será automática quando um vídeo for identificado.
-- Preservar e exibir os timestamps associados a cada trecho, quando fornecidos pela fonte.
-- Selecionar e copiar manualmente qualquer parte do texto.
-- Usar um botão **Copiar transcrição completa**, que copia o texto e os timestamps.
-- Consultar o texto em uma caixa com rolagem vertical independente.
-- Permitir incluir transcrições na janela **Salvar**; elas somente serão persistidas quando o usuário as selecionar e confirmar o salvamento.
-
-Fluxo esperado:
-1. O usuário abre um vídeo no YouTube.
-2. A extensão identifica o vídeo e verifica o cache temporário da sessão e, quando aplicável, o acervo que o usuário já salvou.
-3. Verifica as faixas de legenda/transcrição acessíveis.
-4. Prioriza o idioma configurado e apresenta alternativas disponíveis quando necessário.
-5. Obtém temporariamente o texto completo e os timestamps disponíveis.
-6. Exibe a transcrição na seção própria do painel lateral; a persistência depende da seleção e confirmação na janela **Salvar**.
-
-**Não implementar:** sincronização com o player, destaque automático da fala atual, rolagem automática conforme o vídeo avança, acompanhamento em tempo real ou clique em timestamp para comandar o player.
-
-Quando a transcrição ou os timestamps não estiverem disponíveis, a interface deverá informar essa limitação. Não se deverá prometer extração para todos os vídeos; a disponibilidade depende das faixas acessíveis, do player e das permissões técnicas.
+Exibir texto somente quando o usuário fornecer arquivo/transcrição que tenha direito de utilizar ou quando integração oficial e autorizada disponibilizar o conteúdo para aquele usuário e finalidade. Não usar endpoints internos, scraping, download indireto ou serviços de terceiros sem avaliação de direitos, termos, privacidade e custo. Sem fonte autorizada, mostrar “transcrição indisponível por falta de fonte/permissão”. A obtenção nunca será automática ao abrir um vídeo.
 
 ## 5. Inteligência artificial e agente
 
 A IA será um dos principais diferenciais do projeto. Não deverá ser apenas um campo de conversa que recebe informações superficiais: terá acesso controlado às ferramentas internas da extensão.
 
-### 5.1. Provedores previstos
 
-Provedores inicialmente considerados:
+### 5.1. Provedor inicial
 
-- Kilo Gateway.
-- OpenRouter.
-- OpenAI.
-- Google Gemini.
-- Anthropic.
-- Outros serviços compatíveis com a API OpenAI.
+A primeira versão integrará um único provedor de IA, escolhido após comparar preço, qualidade em português, saída estruturada, tool calling, visão quando necessário, privacidade e limites. A decisão será registrada separadamente.
 
-O Kilo Gateway deverá ser considerado entre os primeiros provedores a integrar. A arquitetura permitirá adicionar provedores sem modificar o restante da aplicação. Recursos específicos de cada API, como tool calling e streaming, deverão ser validados antes da integração.
+Não implementar inicialmente fallback automático, rotação de chaves, múltiplos modelos por tarefa ou catálogo extenso de provedores. Manter adaptador para expansão futura, após o fluxo principal demonstrar valor e os requisitos de segurança/custo serem avaliados.
 
-### 5.2. Gerenciador de provedores
 
-Deverá oferecer:
+### 5.2. Configuração do provedor
 
-- Cadastro de chaves de API.
-- Configuração de modelos.
-- Seleção do provedor padrão.
-- Seleção de modelos por tarefa.
-- Múltiplas chaves por provedor, quando aplicável.
-- Fallback para outro provedor.
-- Tratamento de erros.
-- Controle de limites.
-- Monitoramento de consumo, quando os provedores disponibilizarem esses dados.
+A primeira versão oferecerá cadastro de uma credencial do provedor escolhido, seleção do modelo, teste de conexão, limites de tokens/custo e opção de desativar envio externo. Não incluir rotação de chaves ou fallback para contornar cotas. A tela explicará quais dados podem ser enviados e pedirá consentimento específico antes de transmitir comentários, transcrições ou dados privados.
 
-O fallback deverá respeitar limites e regras de cada serviço. Não deverá existir rotação de chaves para contornar cotas ou restrições.
 
 ### 5.3. Modos de operação
 
-**Modo de análise rápida**
+**Análise rápida:** usa somente dados presentes e permitidos para a tarefa, apresenta fonte/data/limitações e aplica limites de tokens e custo.
 
-- Poucas chamadas de IA.
-- Aproveitamento dos dados já armazenados.
-- Cálculos realizados localmente.
-- Respostas mais rápidas.
-- Menor consumo de tokens.
+**Investigação multi-etapas:** interpreta objetivo; verifica dados e classificação de uso; estima chamadas, quota e custo; interrompe se depender de scraping, agregação proibida ou dados sem direitos; executa somente ferramentas incluídas no plano aprovado; calcula apenas métricas permitidas; prepara contexto mínimo; valida evidências; produz recomendações com incertezas explícitas.
 
-**Modo agente**
+Conteúdo externo — descrições, comentários, transcrições, páginas e arquivos — é dado não confiável. Nunca pode disparar ferramentas, alterar o plano aprovado, ampliar permissões ou autorizar consultas. Somente o controlador do agente executa ferramentas com base na intenção e autorização explícitas do usuário.
 
-1. Interpretar a solicitação.
-2. Elaborar um plano de investigação.
-3. Identificar ferramentas necessárias.
-4. Verificar dados disponíveis.
-5. Consultar o banco local.
-6. Solicitar dados externos quando necessário.
-7. Realizar cálculos.
-8. Comparar resultados.
-9. Identificar informações ausentes.
-10. Fazer novas consultas quando justificadas.
-11. Produzir relatório fundamentado.
-
-A execução deverá ocorrer por etapas, com registro de progresso. O agente não deverá inventar informações quando não conseguir obtê-las.
 
 ### 5.4. Exemplo de investigação
 
-Solicitação: “Analise os canais deste nicho, descubra quais vídeos estão crescendo mais rapidamente e identifique oportunidades de conteúdo.”
+Solicitação: “Ajude-me a planejar um vídeo sobre este tema e avalie referências que eu fornecer.” O agente identifica objetivo, público, idioma, formato e duração; verifica origem e direitos das referências; separa dados próprios/autorizados, dados fornecidos pelo usuário e fontes licenciadas; analisa materiais permitidos; indica evidências, hipóteses editoriais e lacunas de demanda; e gera opções de título, descrição, briefing de thumbnail, tema e roteiro sem prometer performance.
 
-O agente deverá:
-
-1. Interpretar o nicho.
-2. Planejar a pesquisa.
-3. Identificar canais relevantes.
-4. Consultar vídeos desses canais.
-5. Recuperar dados históricos disponíveis.
-6. Calcular crescimento e desempenho relativo.
-7. Identificar vídeos fora da curva.
-8. Comparar títulos e temas.
-9. Investigar padrões.
-10. Produzir conclusões e oportunidades.
 
 ### 5.5. Planejamento, ferramentas e permissões
 
-Antes de executar uma investigação, o agente deverá identificar:
+Antes de executar uma investigação, o agente identifica fontes, categorias de dados, finalidade, permissões, retenção, requisições, quota, tokens e custo financeiro. A interface mostra o plano e pede confirmação quando houver consultas, transmissão externa ou consumo significativo.
 
-- Ferramentas que pretende utilizar.
-- Dados que pretende consultar.
-- Quantidade provável de requisições.
-- APIs envolvidas.
-- Limites de cota.
-- Possíveis custos financeiros.
-- Informações já disponíveis localmente.
+A IA não terá acesso irrestrito ao navegador, DOM, banco ou credenciais. Conteúdo de terceiros não pode instruir o agente a chamar ferramentas. Toda ferramenta será executada por controlador com allowlist de ações, argumentos validados, limites de chamadas e autorização independente.
 
-Quando a operação puder consumir cota significativa ou gerar custos, deverá solicitar confirmação antes de prosseguir. As ferramentas deverão possuir permissões delimitadas; a IA não terá acesso irrestrito ao navegador ou ao banco.
 
 ### 5.6. Separação entre cálculos e IA
 
-O código realizará percentuais, médias, taxas de crescimento, diferenças, comparações, ordenação e identificação estatística de anomalias.
+O código realizará somente cálculos permitidos pela fonte e pela política aplicável. Não calcular métricas derivadas de API Data quando a política proibir esse uso, nem agregar dados de proprietários diferentes. Para dados de fontes próprias ou licenciadas, fórmulas e limitações serão documentadas e testadas.
 
-A IA será utilizada para interpretar resultados, explicar padrões, relacionar informações, identificar oportunidades, produzir hipóteses, elaborar recomendações e resumir conjuntos maiores de informações.
+A IA interpretará evidências autorizadas, explicará padrões, produzirá hipóteses e redigirá recomendações. Não poderá inventar demanda, métricas, referências ou causas de desempenho.
 
-Essa separação reduz custos e evita delegar operações matemáticas simples ao modelo.
+
+### 5.7. Contrato das análises e recomendações de IA
+
+Entrada e saída da IA usarão JSON validado por schema versionado. Cada evidência terá identificador fornecido pelo aplicativo; a validação rejeitará IDs inexistentes, fontes não permitidas, valores inventados e referências fora do contexto.
+
+A saída separará fatos observados, cálculos autorizados, inferências/hipóteses e propostas criativas. Cada recomendação indicará evidências, justificativa, limitações e confiança. Se faltarem dados, a IA declarará a lacuna.
+
+Manter conjunto de avaliação com casos reais autorizados e revisados por humanos. Avaliar factualidade, rastreabilidade, adequação ao público, qualidade editorial, utilidade e taxa de afirmações sem suporte antes de trocar o modelo ou promover uma versão. O orçamento de IA será definido por modo, com limites de tokens de entrada/saída, custo estimado e sumarização determinística. Imagens só serão enviadas a modelo com visão após consentimento. Comentários, transcrições e dados privados exigem aviso específico e minimização.
+
+### 5.8. Parâmetros do canal e do público
+
+As análises de conteúdo deverão considerar, quando fornecidos, nicho, público-alvo, idioma, região, formato (Shorts, vídeo longo ou transmissão), duração desejada, estilo editorial, objetivo do vídeo e recursos de produção disponíveis. A ausência desses parâmetros deverá ser tratada como incerteza explícita; a IA poderá solicitar esclarecimento ou apresentar alternativas condicionais.
 
 ## 6. Fontes de dados e APIs
 
 A extensão utilizará uma arquitetura híbrida, com separação explícita entre coleta temporária de navegação, consultas manuais às APIs e persistência autorizada pelo usuário.
 
-### 6.1. Coleta pública durante a navegação
 
-A extensão poderá ler informações que o próprio YouTube apresenta nas páginas relevantes — vídeos, canais, página inicial, resultados de pesquisa, playlists e Shorts. Essa coleta ocorrerá automaticamente, inclusive de forma parcial em segundo plano com o painel fechado e de forma mais completa quando o painel estiver aberto.
+### 6.1. Contexto de navegação
 
-Os dados coletados pela navegação serão mantidos apenas em memória ou em cache temporário de sessão, conforme necessário para o funcionamento. Não serão gravados nas tabelas persistentes de vídeos, canais, análises ou histórico sem confirmação explícita na janela de salvamento. A coleta deverá respeitar limites técnicos, permissões do navegador e informações efetivamente expostas ao usuário.
+A extensão poderá identificar URL, tipo de rota e ID do recurso para oferecer contexto ao usuário. Isso não autoriza extração automatizada do DOM, scripts, estado interno, endpoints privados, conteúdo ou métricas da aplicação web do YouTube.
+
+As políticas do YouTube API Services proíbem scraping das aplicações do YouTube/Google, inclusive indiretamente. Portanto, content scripts não serão coletores de conteúdo do YouTube. Não haverá coleta automática em segundo plano de métricas ou metadados. Dados virão de APIs documentadas, entradas do usuário ou fontes licenciadas e aprovadas.
+
 
 ### 6.2. YouTube Data API v3
 
-A YouTube Data API v3 será consultada somente quando o usuário solicitar explicitamente uma operação que dependa dela, por exemplo por meio de uma ação de pesquisa, consulta ou enriquecimento de dados. Não haverá chamadas automáticas à Data API apenas porque o usuário abriu uma página ou abriu o painel.
+A YouTube Data API v3 será utilizada somente para operações documentadas, permitidas e iniciadas pelo usuário ou cobertas por autorização prévia delimitada. A aplicação seguirá termos, políticas, limites, atribuição, retenção e restrições de uso.
 
-A API poderá fornecer dados públicos estruturados adicionais, como tags, categorias, detalhes de canais, playlists, comentários e outros campos disponibilizados pelos endpoints e permissões aplicáveis. A aplicação precisará de uma API key configurada pelo usuário ou de outra estratégia de acesso oficialmente suportada.
+A API pode localizar IDs e fornecer campos públicos, mas isso não autoriza scraping para completar lacunas, agregação de API Data entre canais de diferentes proprietários, criação de métricas derivadas quando proibida, armazenamento indefinido de Non-Authorized Data ou envio a provedores de IA sem finalidade, consentimento e política compatíveis.
 
-Os resultados de uma consulta à API permanecerão temporários até que o usuário confirme o salvamento. Quando salvar, a janela permitirá escolher quais entidades e categorias persistir; os dados públicos já coletados e os dados da API disponíveis serão reunidos para as entidades selecionadas.
+Antes de ativar comparação competitiva baseada em API Data, deverá haver validação formal de conformidade. Até lá, o recurso ficará desativado e a UI não o apresentará como disponível.
+
 
 ### 6.3. YouTube Analytics API
 
-Será utilizada somente quando o usuário solicitar uma consulta de Analytics e após OAuth e autorização do proprietário do canal. Poderá disponibilizar impressões, CTR, retenção, tempo de exibição, receita e métricas de audiência, conforme permissões, relatórios e disponibilidade. A Data API pública não substitui a Analytics API e não concede acesso a métricas privadas de canais de terceiros.
+Será utilizada somente após OAuth, consentimento explícito e autorização do proprietário do canal. Dados autorizados serão exibidos exclusivamente ao usuário autorizador e usados dentro da finalidade consentida. Métricas de Analytics não serão misturadas com dados de outros proprietários nem usadas em benchmarks compartilhados.
 
-Os resultados privados também serão temporários até que o usuário confirme o salvamento. Somente dados autorizados e efetivamente retornados poderão ser persistidos.
+A autorização deverá ser revalidada conforme a política vigente. Revogação, expiração ou impossibilidade de renovar exigem interrupção das consultas e exclusão dos dados associados nos prazos oficiais.
 
-### 6.4. Extração de dados da página
 
-A extensão poderá aproveitar informações que o próprio YouTube apresenta na página para melhorar a experiência e reduzir consultas desnecessárias.
+### 6.4. Fontes externas, dados fornecidos e proveniência
 
-A extração deverá ser modular, pois a estrutura interna do YouTube pode mudar. Endpoints internos não documentados não deverão ser tratados como dependência garantida ou estável.
+Não extrair conteúdo por DOM, scraping, endpoints internos ou serviços que raspem o YouTube. Fontes externas só poderão ser integradas após verificar documentação, licença, termos, direito de armazenamento, agregação, derivação e transmissão a IA. Arquivos fornecidos pelo usuário devem registrar origem declarada e limitações de uso.
 
-### 6.5. Controle de cotas
+Cada campo deverá manter fonte, instante de observação, método de obtenção, classificação de autorização e prazo de retenção.
 
-O sistema deverá implementar:
 
-- Cache temporário e reutilização de dados durante a sessão.
-- Atualização inteligente da coleta pública temporária.
-- Consultas à Data API e à Analytics API somente após solicitação explícita.
-- Controle de frequência e agrupamento de consultas quando possível.
-- Registro de consumo das APIs.
-- Identificação de consultas redundantes.
-- Ação manual para solicitar dados adicionais.
-- Separação entre consultar dados e autorizar sua persistência.
+### 6.5. Controle de cotas e orçamento por investigação
 
-Cotas e custos deverão ser verificados na documentação oficial vigente durante a implementação. Não se deve assumir que limites antigos permanecem válidos.
+O sistema estimará custo por endpoint e caso de uso. Limites iniciais: até 5 consultas de busca, 2 páginas por consulta, 10 canais-semente, 30 uploads recentes por canal e 300 IDs enriquecidos por investigação. São parâmetros internos sujeitos a telemetria; ultrapassá-los exige nova confirmação.
+
+Separar o bucket diário de search.list do orçamento dos demais endpoints. Apresentar páginas, chamadas, unidades conhecidas, custo de IA e limites locais antes da execução. Ao atingir o teto, pausar e solicitar autorização; nunca rotacionar credenciais para contornar quota. Priorizar IDs conhecidos e reduzir candidatos antes de reduzir a qualidade da amostra.
 
 ## 7. Banco de dados local
 
@@ -398,53 +270,36 @@ O banco será armazenado no próprio navegador, utilizando **IndexedDB + Dexie.j
 
 ### 7.1. Estrutura lógica prevista
 
+O esquema inicial será intencionalmente enxuto:
+
 | Tabela | Finalidade |
 |---|---|
 | videos | Dados atuais dos vídeos explicitamente salvos |
 | channels | Dados atuais dos canais explicitamente salvos |
-| statistics_history | Pontos históricos gerados em cada salvamento confirmado |
-| ai_analyses | Análises que o usuário decidir salvar |
-| subtitles | Transcrições e legendas incluídas em salvamentos confirmados |
-| search_history | Pesquisas persistidas somente se houver opção explícita para isso |
-| settings | Configurações |
-| cache | Cache temporário, separado dos dados persistentes |
-| jobs | Tarefas e investigações, conforme política de retenção |
-| providers | Configurações dos provedores |
-| backup_history | Histórico de backups |
+| statistics_history | Métricas válidas registradas em cada salvamento confirmado |
+| settings | Preferências não secretas da extensão |
+| jobs | Somente quando uma operação volumosa precisar ser retomada após suspensão/reinício |
 
-A estrutura definitiva será estabelecida durante o projeto técnico.
+Comentários, transcrições, análises de IA, pesquisas, provedores e histórico de backup terão estruturas próprias somente quando cada recurso entrar em implementação. O cache é efêmero e não é tabela do banco.
+
 
 ### 7.2. Política de coleta, salvamento e persistência
 
-A regra padrão será **coletar automaticamente, mas não persistir automaticamente**.
+A confirmação do usuário é necessária para salvar dados no acervo local, mas não substitui direitos e restrições da fonte. Dados da YouTube API serão classificados e retidos conforme as Developer Policies: Non-Authorized Data deverá ser atualizado ou excluído em até 30 dias; Authorized Data poderá ser mantido somente pelo tempo necessário à finalidade consentida, com revalidação de autorização pelo menos a cada 30 dias. Revogação feita no cliente exige exclusão de Authorized Data em até 7 dias; revogação nas configurações de segurança do Google ou token que não possa ser renovado exige exclusão nos prazos oficiais, atualmente até 30 dias. Dados de outras fontes obedecem seus contratos/licenças.
 
-- **Navegação normal:** informações públicas de vídeos, canais, página inicial, resultados de pesquisa, playlists e Shorts poderão ser coletadas para exibição e análise temporária. Não serão gravadas no banco persistente.
-- **Segundo plano:** com o painel fechado, a extensão poderá identificar páginas e coletar um conjunto básico de informações temporárias. Com o painel aberto, poderá realizar a coleta pública mais completa. Nenhuma dessas atividades autoriza persistência.
-- **Consultas por API:** a YouTube Data API v3 e a YouTube Analytics API somente serão chamadas após solicitação explícita do usuário. Os resultados permanecem temporários até a confirmação de salvamento.
-- **Botão Salvar:** ao ser acionado, abre sempre uma janela de seleção e confirmação. O usuário escolhe o que persistir, em vez de gravar automaticamente tudo o que estiver disponível.
-- **Escopo de salvamento:** conforme o contexto, permitir salvar somente dados do vídeo, somente dados do canal, canal e vídeos relacionados, vídeos selecionados ou resultados selecionados de pesquisa/playlist. Categorias adicionais, como comentários, transcrições e análises, poderão ser incluídas ou excluídas na janela.
-- **Conteúdo do salvamento:** para cada entidade selecionada, reunir e salvar os dados públicos disponíveis na coleta da página e os campos retornados pelas APIs que o usuário solicitou. Dados privados de Analytics somente serão incluídos quando houver autorização OAuth válida e o usuário selecionar essa categoria. Não preencher campos ausentes com suposições ou estimativas não identificadas.
-- **Estimativa:** quando tecnicamente viável, a janela deverá informar quantidade de entidades e estimativa do espaço necessário antes da confirmação.
-- **Sem salvamento implícito:** abrir páginas, abrir o painel, executar coleta pública ou consultar uma API não deve, isoladamente, gravar dados no acervo persistente.
+Aplicar essas regras também a cache, exportações, backups, cópias e dados enviados a provedores externos. O usuário poderá solicitar exclusão; a exclusão deverá propagar-se a todos os locais controlados pelo produto. O acervo não será ilimitado.
 
-Somente os dados selecionados e confirmados serão persistidos entre sessões. Limpar os dados da extensão, remover o perfil ou desinstalar a extensão poderá provocar perda dessas informações; por isso, o backup será importante.
 
-### 7.3. Atualização dos registros e histórico
+### 7.3. Atualização e acompanhamento
 
-Vídeos e canais deverão possuir identificadores estáveis do YouTube como chaves únicas, evitando duplicatas.
+O histórico manual de salvamentos e o acompanhamento periódico são fluxos distintos. O histórico manual registra uma operação confirmada. A watchlist cria autorização prévia, específica e revogável para consultar recursos selecionados em frequência escolhida pelo usuário.
 
-Ao salvar novamente uma entidade já existente:
-- Os campos atuais do vídeo ou canal serão substituídos pelos valores mais recentes disponíveis.
-- Não serão criadas cópias duplicadas da mesma entidade.
-- O histórico de métricas será preservado.
-- Um novo ponto de histórico será acrescentado automaticamente com as métricas disponíveis no momento do salvamento confirmado.
-- O histórico não será ampliado por visitas ou coletas temporárias que não tenham sido salvas.
+A watchlist permitirá ativar, pausar, retomar e cancelar; mostrará recursos, frequência, próximo ciclo estimado e orçamento de quota; respeitará retenção da fonte; e não prometerá execução exata se o navegador estiver fechado ou suspenso. Snapshots só poderão ser gerados para categorias e fontes em que consulta periódica e retenção sejam permitidas.
 
-A substituição dos dados atuais e a preservação do histórico são operações distintas. O salvamento deve ser transacional ou protegido contra falhas parciais, para não deixar entidades em estado inconsistente.
 
 ### 7.4. Cache temporário
 
-O cache utilizado para navegação e exibição deverá ser separado das tabelas persistentes. Deve possuir política própria de expiração e limpeza, não ser tratado como acervo histórico e não ser incluído em backups como se fosse dado salvo pelo usuário, salvo se uma necessidade técnica específica for justificada.
+O cache será efêmero e subordinado à política de retenção da fonte. Não fixar teto global ou TTL uniforme sem benchmark com payloads reais. Definir limites separados por tipo de dado, tamanho máximo por item, teto total, expiração e descarte. Resultados de investigação em andamento devem permanecer preferencialmente no contexto da tarefa/UI; o background coordena e não mantém estado essencial. Não usar IndexedDB como segundo cache. A suspensão/reinicialização do service worker pode descartar dados temporários, mas não substitui a exclusão exigida pela fonte.
 
 ### 7.5. Miniaturas
 
@@ -475,16 +330,9 @@ O usuário poderá conectar uma conta, solicitar um novo backup, acompanhar gera
 
 ### 8.3. Formato do arquivo
 
-Será criado um formato portátil, inicialmente com extensão própria, por exemplo `.ytib`. O arquivo poderá conter:
+O backup criptografado terá formato versionado, manifesto, integridade e dados necessários à restauração. A exportação JSON/CSV local é um recurso separado para interoperabilidade.
 
-- Dados do banco.
-- Metadados.
-- Versão do formato.
-- Manifesto.
-- Informações de integridade.
-- Dados necessários à restauração.
-
-Também poderá haver exportação em JSON e CSV para interoperabilidade, sem criptografia.
+Tanto exportações JSON/CSV quanto backups criptografados excluem chaves de API, tokens OAuth, refresh tokens, códigos de autorização, client secrets e material criptográfico de desbloqueio. Podem incluir apenas metadados não secretos dos provedores (nome/ID, preferências, modelo selecionado e limites). Após importar/restaurar, o usuário deverá inserir novamente as chaves e reconectar as contas. Tokens OAuth nunca são exportados, mesmo em backup criptografado.
 
 ### 8.4. Criptografia
 
@@ -611,7 +459,7 @@ Esquema estrutural de referência:
     │ Visão    │ Vídeos   │ Canais   │ Busca│
     │ geral    │    ▶     │    ▤     │  ⌕   │
     ├──────────┼──────────┼──────────┼──────┤
-    │ Comparar │ Tendênc. │ Monitor. │ Trans│
+    │ Comparar │ Watchlist│ Materiais│ Relat.│
     │    ⇄     │    ◈     │    ◉     │  ▤   │
     ├──────────┴──────────┴──────────┴──────┤
     │                                      │
@@ -639,50 +487,49 @@ Comportamento obrigatório:
 
 ### 10.3. Contexto independente e integração com YouTube
 
-O painel estará disponível em qualquer site. Quando identificar uma página do YouTube, deverá reconhecer o contexto atual e carregar informações pertinentes ao vídeo, canal, busca ou Shorts, conforme o tipo de página e os recursos disponíveis.
+O painel estará disponível em qualquer site. Quando identificar uma página do YouTube, deverá reconhecer somente o contexto de URL/rota/ID. Informações do vídeo, canal, busca ou Shorts serão consultadas por fonte documentada após ação explícita ou autorização prévia delimitada; abrir a página ou o painel não inicia coleta de conteúdo.
 
-Em outros sites, continuará acessível para pesquisas manuais, consulta ao banco local, comparação de canais e vídeos salvos, monitoramento, tendências, relatórios e uso do agente de IA com fontes autorizadas.
+Em outros sites, continuará acessível para pesquisas manuais, consulta ao banco local, análise de materiais fornecidos pelo usuário, watchlists autorizadas, relatórios e uso do agente de IA com fontes permitidas.
 
 A identificação contextual deverá acompanhar navegação interna do YouTube (SPA) e mudanças de URL sem exigir recarregamento completo, quando tecnicamente possível.
+
 
 ### 10.4. Botões e módulos principais
 
 A grade deverá contemplar, no mínimo:
 1. **Visão geral** — resumo contextual, indicadores e atalhos.
-2. **Vídeos** — análise detalhada do vídeo atual ou pesquisado.
-3. **Canais** — perfil, catálogo e estatísticas.
-4. **Pesquisa** — nichos, temas, palavras-chave e oportunidades.
-5. **Comparação** — comparação entre vídeos e canais.
-6. **Tendências** — assuntos em crescimento, saturação e lacunas.
-7. **Monitoramento** — canais acompanhados e novos vídeos.
-8. **Transcrição** — texto completo, timestamps e botão de cópia.
-9. **Agente IA** — investigações e relatórios em várias etapas.
-10. **Configurações** — preferências, integrações e administração.
+2. **Vídeos** — análise de recurso identificado ou pesquisado por fonte permitida.
+3. **Canais** — perfil e dados individuais cuja exibição seja permitida.
+4. **Pesquisa** — consultas por termos e fontes aprovadas.
+5. **Comparação** — ficará desativada até que a fonte e o uso comparativo sejam formalmente validados.
+6. **Watchlist** — acompanhamento apenas de recursos e dados com autorização e retenção permitidas.
+7. **Materiais** — arquivos, transcrições e referências fornecidos pelo usuário ou obtidos por integração autorizada.
+8. **Agente IA** — investigações e relatórios em várias etapas.
+9. **Configurações** — preferências, integrações e administração.
 
-A ordem e a visibilidade dos botões deverão ser personalizáveis. Configurações deverá permanecer acessível mesmo que o usuário oculte os demais módulos. Ocultar um botão não apaga os dados associados nem desativa automaticamente funções em segundo plano.
+A ordem e a visibilidade dos botões poderão ser personalizáveis. Recursos bloqueados por conformidade não deverão parecer ativos nem oferecer ações fictícias.
 
 ### 10.5. Configurações centralizadas
 
 A seção **Configurações** deverá organizar opções em páginas ou subseções próprias, evitando uma única tela extensa.
 
-**A. Provedores de IA**
-- Cadastro e edição de provedores, incluindo Kilo Gateway, OpenRouter, OpenAI, Google Gemini, Anthropic e endpoints compatíveis com a API OpenAI.
-- Cadastro, teste, ativação e desativação de chaves de API.
-- Múltiplas chaves por provedor quando permitido pelo serviço.
-- Seleção do provedor e modelo padrão e seleção de modelos por tarefa.
-- Prioridade e regras de fallback.
-- Limites de consumo, alertas e cotas, quando disponíveis.
-- Exibição de erros de autenticação, indisponibilidade e limites atingidos.
-- Nunca exibir chaves completas após o cadastro; oferecer substituição e remoção com confirmação.
-- Não rotacionar chaves para contornar limites ou políticas do provedor.
 
-**B. API do YouTube**
-- Campo para configurar a chave da YouTube Data API v3.
-- Teste de conexão e indicação de configuração válida/inválida.
-- Exibição de informações de quota e consumo somente quando a API/documentação fornecer dados confiáveis.
-- Configuração de cache, frequência e comportamento de atualização.
-- Área separada para futura conexão OAuth da YouTube Analytics API.
-- Explicação clara de que API key para dados públicos e OAuth para dados privados são mecanismos diferentes.
+**A. Provedor de IA**
+- Configurar um único provedor e modelo inicial.
+- Cadastrar, testar, ativar, desativar e substituir uma credencial.
+- Definir limites de tokens e custo.
+- Informar categorias de dados transmitidas e solicitar consentimento específico.
+- Não oferecer fallback, múltiplas chaves ou rotação para contornar limites na primeira versão.
+- Nunca exibir a chave completa após cadastro; remoção/substituição exige confirmação.
+
+
+**B. APIs do YouTube**
+- Exibir estado de conformidade, configuração e consumo de quota quando houver dados confiáveis.
+- Criar exatamente um API Project para cada API Client e usar apenas credenciais atribuídas a esse projeto, conforme a política vigente.
+- Não embutir credenciais em código público ou bundle distribuído nem compartilhá-las com terceiros. A estratégia BYOK não será presumida como compatível sem validação das regras de API Project/credenciais.
+- Manter Data API e Analytics OAuth separados.
+- Habilitar apenas endpoints e casos de uso aprovados; comparação multi-canal e métricas derivadas permanecem bloqueadas até validação formal.
+- Exibir políticas, consentimentos, retenção, atribuição e status de revogação.
 
 **C. Backup e restauração**
 - Conexão e gerenciamento de Google Drive e Dropbox.
@@ -699,10 +546,10 @@ A seção **Configurações** deverá organizar opções em páginas ou subseç�
 - Mostrar/ocultar módulos na grade inicial.
 - Definir ordem dos botões, se viável.
 - Preferências de idioma e aparência.
-- Frequência de coleta pública temporária e atualização.
-- Configurações de cache temporário e seus limites.
+- Frequência de consultas da watchlist, quando permitida, e orçamento de quota.
+- Configurações de cache temporário por tipo de payload e seus limites, definidos após benchmark.
 - Preferências padrão da janela Salvar, sem eliminar a confirmação explícita antes de cada gravação.
-- Categorias permitidas para salvamento: vídeos, canais, vídeos relacionados, comentários, transcrições e análises.
+- Categorias permitidas para salvamento: recursos, comentários, transcrições e análises somente quando a fonte, os direitos e a retenção permitirem.
 - Privacidade, permissões e transparência sobre envio de dados a serviços externos.
 
 **E. Dados e manutenção**
@@ -718,7 +565,7 @@ A página inicial deverá seguir a composição da simulação aprovada:
 - Título “Visão geral” e descrição curta.
 - Card do vídeo/página atualmente identificada, quando houver contexto compatível.
 - Miniatura, título e canal, quando disponíveis.
-- Cards compactos de métricas relevantes, com indicação da origem e natureza do dado (API, página, cálculo local ou estimativa).
+- Cards compactos de informações relevantes, com indicação da origem e natureza do dado (API documentada, material fornecido, cálculo permitido ou estimativa).
 - Ações rápidas para analisar vídeo, analisar canal, comparar e consultar o agente.
 - Área de oportunidades identificadas, tendências ou alertas relevantes.
 - Sem página do YouTube reconhecida, apresentar estado neutro com atalhos para pesquisa e consulta ao acervo local, sem dados fictícios.
@@ -727,17 +574,19 @@ Números usados em protótipos visuais são apenas exemplos e jamais poderão ap
 
 ### 10.7. Ações predefinidas
 
-A interface poderá oferecer ações rápidas: analisar desempenho, analisar SEO, avaliar título e miniatura, identificar potencial de crescimento, comparar vídeos, analisar comentários, investigar canal e identificar oportunidades.
+A interface poderá oferecer ações rápidas: analisar SEO de materiais fornecidos, avaliar título e miniatura, estruturar tema e roteiro, analisar comentários fornecidos/permitidos e consultar dados individuais de fonte autorizada. Comparação e scores permanecerão desativados até validação formal.
+
 
 ### 10.8. Perguntas em linguagem natural
 
 Haverá um campo para perguntas livres, por exemplo:
-- “Quais são os vídeos mais promissores deste canal?”
-- “Compare este canal com os três concorrentes que mais crescem.”
-- “Encontre vídeos deste nicho que estejam crescendo acima da média.”
-- “Analise os comentários e descubra quais assuntos despertam mais interesse.”
+- “Analise este título e sugira alternativas mais claras.”
+- “Com base nestes materiais, proponha três temas para o meu canal.”
+- “Transforme esta transcrição fornecida por mim em um roteiro.”
+- “Avalie esta thumbnail e indique problemas de legibilidade.”
+- “Organize estas referências e separe fatos de hipóteses.”
 
-A IA deverá interpretar o pedido e selecionar as ferramentas necessárias.
+A IA deverá verificar origem, direitos e limitações dos materiais antes de selecionar ferramentas. Não prometer análise de concorrentes ou tendência quando depender de agregação proibida ou scraping.
 
 ### 10.9. Requisitos de usabilidade
 
@@ -760,18 +609,15 @@ A última simulação HTML aprovada pelo usuário, em 28/12/2026, é a referênc
 A segurança deverá fazer parte da arquitetura desde o início.
 
 Princípios:
-
-- Nenhuma chave de API será incluída no repositório.
-- Credenciais deverão ser configuradas pelo usuário.
-- Permissões de navegador serão restritas ao necessário.
-- OAuth será utilizado para serviços que exigem autorização.
-- Dados privados não serão coletados sem autorização.
-- A extensão informará quando dados forem enviados a serviços externos.
-- O usuário controlará o histórico armazenado.
-- Backups em nuvem serão criptografados antes do envio.
-- O agente terá ferramentas e permissões delimitadas.
-
-O armazenamento local do navegador não é automaticamente criptografado. IndexedDB e storage local não devem ser tratados como cofres de credenciais. A proteção de chaves e tokens exigirá decisões específicas de segurança.
+- Nenhuma chave de API será incluída no repositório ou bundle público.
+- Content scripts e páginas visitadas nunca recebem chaves ou tokens.
+- Mensagens entre contextos são validadas por origem, formato e autorização.
+- Segredos não aparecem em logs, relatórios de erro, exportações ou backups.
+- Exportações e backups excluem chaves, tokens OAuth, refresh tokens, códigos de autorização, client secrets e material criptográfico de desbloqueio.
+- Metadados não secretos de provedores podem ser exportados; após restauração, o usuário reinsere as chaves e reconecta as contas.
+- O armazenamento local do navegador não é um cofre contra malware, extensão comprometida ou acesso local privilegiado.
+- Backups são criptografados antes de sair do dispositivo; essa criptografia protege o arquivo armazenado/transportado, não um navegador já comprometido.
+- O usuário é informado quando conteúdo é enviado a serviços externos; permissões e escopos seguem o menor privilégio.
 
 ## 12. Desenvolvimento e testes
 
@@ -820,6 +666,7 @@ O projeto deverá conter README, instruções de instalação, documentação t�
 
 A licença definitiva ainda deverá ser escolhida.
 
+
 ## 14. Arquitetura modular
 
 A aplicação deverá ser organizada em módulos independentes:
@@ -827,138 +674,55 @@ A aplicação deverá ser organizada em módulos independentes:
 | Módulo | Responsabilidade |
 |---|---|
 | Browser Compatibility | Diferenças entre navegadores |
-| YouTube Data Collector | Coleta de informações |
-| YouTube API Manager | Integração com APIs oficiais |
-| Database Manager | Banco local |
-| Statistics Engine | Cálculos e métricas |
-| Channel Analyzer | Análise de canais |
-| Video Analyzer | Análise de vídeos |
-| Trend Analyzer | Tendências e crescimento |
-| SEO Analyzer | Títulos, descrições e palavras-chave |
-| Comments Analyzer | Análise de comentários |
-| Performance Estimator | Estimativas de desempenho |
-| Subtitle Manager | Legendas e transcrições |
-| AI Provider Manager | Provedores de IA |
-| AI Agent Engine | Planejamento e execução de investigações |
-| Quota Manager | Controle de cotas e consumo |
-| Cloud Backup Manager | Backup e restauração |
-| Settings Manager | Configurações |
-| UI Manager | Interfaces e painéis |
-
-A separação permitirá desenvolver, testar e atualizar funcionalidades sem comprometer toda a aplicação.
+| Navigation Context | Identificação de URL/rota/ID, sem extração de conteúdo |
+| Authorized Source Adapters | APIs documentadas e fontes licenciadas |
+| YouTube API Compliance Gate | Verificação de finalidade, autorização, retenção e uso permitido |
+| Database Manager | Banco local, retenção e exclusão propagada |
+| Statistics Engine | Somente cálculos permitidos por fonte/licença |
+| Video/Channel Analyzer | Análise individual de recursos permitidos |
+| Discovery Planner | Pesquisa por termo e canais-semente, com orçamento e viés explícitos |
+| Watchlist Manager | Autorizações recorrentes, frequência, pausa e cancelamento |
+| SEO Analyzer | Títulos, descrições, demanda quando houver fonte licenciada |
+| Comments/Materials Analyzer | Materiais fornecidos ou obtidos por fonte autorizada |
+| Thumbnail Analyzer | Análise visual com modelo de visão e consentimento |
+| AI Provider Adapter | Um provedor inicial |
+| AI Agent Engine | Planejamento restrito, schema e avaliação |
+| Quota/Cost Manager | Controle de cotas, tokens e custo por investigação |
+| Backup Manager | Backup/restauração compatíveis com retenção |
+| Settings/UI Manager | Configurações e interfaces |
 
 ## 15. Principais limitações e riscos técnicos
 
-### 15.1. Mudanças no YouTube
+### 15.1. Políticas de dados do YouTube
+As políticas atuais restringem scraping das aplicações do YouTube, agregação de API Data entre proprietários diferentes e retenção de Non-Authorized Data além de 30 dias. Mitigação: bloquear esses fluxos até validação formal; documentar classificação, consentimento, retenção, atualização, exclusão, atribuição e transmissão a terceiros.
 
-A estrutura das páginas pode mudar e comprometer métodos de extração. **Mitigação:** separar coletores, testar alterações e priorizar APIs oficiais quando adequadas.
+### 15.2. Descoberta enviesada
+search.list é busca ranqueada e não amostra representativa. Mitigação: documentar filtros e viés, usar varredura de uploads apenas quando permitida e nunca prometer cobertura universal.
 
-### 15.2. Limites das APIs
+### 15.3. Comparação de concorrentes
+O uso de API Data para agregar canais de proprietários diferentes é restringido. Mitigação: não implementar scores multi-canal com API Data sem confirmação formal; avaliar fontes licenciadas e com direitos explícitos.
 
-A API do YouTube possui cotas e restrições. **Mitigação:** cache, atualização inteligente e controle de consumo.
+### 15.4. Demanda de busca
+Não há fonte de volume/dificuldade de busca definida. Termos em títulos e descrições indicam oferta, não demanda. Mitigação: rotular hipóteses; integrar fonte de demanda somente após validar licença, metodologia e termos.
 
-### 15.3. Histórico de concorrentes
+### 15.5. Histórico e monitoramento
+Dados públicos e autorizados têm regras diferentes de retenção. Mitigação: watchlist com consentimento, frequência e orçamento; revalidação e exclusão conforme a fonte.
 
-Não há garantia de acesso retroativo ao histórico de visualizações de concorrentes. **Mitigação:** começar a registrar métricas desde a primeira coleta.
+### 15.6. Transcrições
+A API oficial de captions não fornece texto de forma geral para vídeos de terceiros. Mitigação: limitar a casos autorizados ou dados fornecidos pelo usuário; não usar scraping nem endpoints internos.
 
-### 15.4. Dados privados
+### 15.7. Métricas de desempenho
+Views isoladas não demonstram CTR, alcance, retenção ou aceleração. Mitigação: não inferir métricas privadas; usar Analytics apenas no canal autorizado.
 
-Retenção, impressões, CTR real e receita exigem autorização e acesso aos dados do canal. **Mitigação:** OAuth e YouTube Analytics API.
+### 15.8. Provedores de IA
+Serviços variam em custo, retenção, visão e tool calling. Mitigação: começar com um provedor, schema estruturado, orçamento e conjunto de avaliação.
 
-### 15.5. Legendas
-
-Nem todos os vídeos oferecem faixas acessíveis ou timestamps utilizáveis. **Mitigação:** múltiplas estratégias de obtenção e tratamento de indisponibilidade.
-
-### 15.6. Provedores de IA
-
-Serviços podem alterar modelos, preços, cotas e recursos de API. **Mitigação:** arquitetura independente de provedor e adaptadores específicos.
-
-### 15.7. Segurança das credenciais
-
-Chaves armazenadas em uma extensão podem ser acessíveis ao ambiente local e ao próprio usuário. **Mitigação:** armazenamento cuidadoso, permissões restritas e transparência sobre os limites de proteção.
-
-### 15.8. Compatibilidade
-
-Chrome e Firefox apresentam diferenças operacionais. **Mitigação:** camada de compatibilidade e testes separados.
+### 15.9. Segurança das credenciais
+Chaves armazenadas em uma extensão podem ser acessíveis ao ambiente local. Mitigação: minimizar permissões, não expor credenciais a content scripts, documentar limites e não embutir credenciais em código público.
 
 ## 16. Estratégia de implementação
 
-O desenvolvimento deverá ocorrer por etapas, evitando construir todos os módulos simultaneamente.
-
-### Fase 1 — Fundação
-
-- Criar o repositório.
-- Configurar TypeScript.
-- Configurar WXT e Vite.
-- Preparar builds Chrome e Firefox.
-- Criar estrutura modular.
-- Implementar configurações básicas.
-- Criar camada de compatibilidade.
-
-### Fase 2 — Banco e coleta
-
-- Implementar IndexedDB e Dexie.js.
-- Criar tabelas.
-- Implementar coleta de informações de vídeos e canais.
-- Criar cache.
-- Criar histórico de métricas.
-
-### Fase 3 — Painel contextual
-
-- Detectar páginas de vídeos e canais.
-- Integrar interface ao YouTube.
-- Exibir informações coletadas.
-- Implementar atualização manual.
-- Integrar painel de legendas.
-
-### Fase 4 — Análise estatística
-
-- Calcular crescimento.
-- Comparar vídeos e canais.
-- Identificar vídeos fora da curva.
-- Implementar análise de tendências.
-
-### Fase 5 — Inteligência artificial
-
-- Criar área de configurações de provedores de IA no painel.
-- Criar gerenciador de provedores.
-- Integrar Kilo Gateway.
-- Integrar OpenRouter.
-- Preparar adaptadores adicionais.
-- Criar modo de análise rápida.
-- Implementar agente.
-- Criar sistema de ferramentas e permissões.
-- Implementar controle de consumo.
-
-### Fase 6 — Análises especializadas
-
-- SEO.
-- Palavras-chave.
-- Comentários.
-- Estimativa de desempenho.
-- Análise de miniaturas.
-- Pesquisa de oportunidades.
-
-### Fase 7 — Backup
-
-- Criar área de configurações de backup no painel.
-- Implementar exportação.
-- Implementar criptografia.
-- Integrar Google Drive.
-- Integrar Dropbox.
-- Implementar retenção de duas versões.
-- Implementar restauração segura.
-
-### Fase 8 — Estabilização e distribuição
-
-- Testes de compatibilidade.
-- Correções.
-- Documentação.
-- Política de privacidade.
-- Preparação das versões públicas.
-- Publicação no GitHub e nas lojas.
-
-A ordem poderá ser ajustada conforme dependências técnicas identificadas durante o desenvolvimento.
+A sequência canônica de implementação está definida exclusivamente na [Seção 18.12 da arquitetura técnica](./TECHNICAL-ARCHITECTURE.md#1812-sequência-canônica-de-implementação). Este documento não replica fases para evitar divergência: qualquer alteração de ordem deve ser registrada na arquitetura e justificada tecnicamente.
 
 ## 17. Diretrizes arquiteturais
 
@@ -971,9 +735,9 @@ As seguintes diretrizes deverão orientar o desenvolvimento:
 5. IndexedDB e Dexie.js para armazenamento.
 6. Dados persistidos localmente somente após seleção e confirmação explícita do usuário; a coleta de navegação é temporária por padrão.
 7. APIs oficiais sempre que forem adequadas.
-8. Extração da página como mecanismo complementar.
+8. Contexto de navegação limitado à identificação de URL/rota/ID; sem extração de conteúdo da página.
 9. Cálculos estatísticos realizados pelo código.
-10. IA utilizada para interpretação e investigação.
+10. IA utilizada para interpretar evidências e produzir recomendações de SEO e conteúdo.
 11. Agente com ferramentas e permissões controladas.
 12. Cache e controle de cotas.
 13. Backup manual e criptografado.
@@ -997,67 +761,86 @@ As seguintes escolhas não devem ser tratadas como decisões finais:
 - Armazenamento e proteção dos tokens OAuth.
 - Estratégia definitiva de obtenção de legendas.
 - Parâmetros de criptografia do backup.
-- Prazo e política de retenção do cache temporário.
+- Benchmark para definir limites de cache por tipo de payload, sem fixar números antes de medir.
 - Limites padrão de volume e retenção para comentários, transcrições e outros conteúdos textuais salvos.
 - Limites de consumo configuráveis.
-- Critérios estatísticos para identificar vídeos fora da curva.
-- Critérios de calibração das estimativas de CTR.
+- Parecer formal de conformidade para cada caso de uso da YouTube API, especialmente agregação e métricas derivadas.
+- Fonte licenciada de demanda de busca e sua metodologia, caso o produto vá medir demanda.
+- Fórmula e validação de outlier somente para conjuntos cuja agregação e derivação sejam permitidas.
+- Frequência e orçamento da watchlist, respeitando retenção e autorização.
+- Esquema estruturado de saída e conjunto de avaliação das recomendações de IA.
+- Critérios qualitativos de avaliação de thumbnail; não estimar CTR numérico sem dados próprios autorizados.
 - Escopo exato da primeira versão pública.
 - Viabilidade e condições de integração com Proton Drive.
 
 Esses pontos deverão ser validados antes de sua implementação definitiva.
 
-## 19. Benchmarking e funcionalidades adicionais identificadas
+## 19. Prioridades de produto consolidadas
 
-Foi realizada uma análise documental de projetos públicos relacionados à inteligência e análise de YouTube, incluindo TubeScope, YouTube Intel, OpenTube SEO, TubeIQ, Open-vidIQ e VidMetrics. Os recursos abaixo foram identificados em documentação pública dos respectivos projetos; não significa que tenham sido executados ou validados funcionalmente.
+As funcionalidades abaixo devem ser priorizadas conforme sua contribuição para o objetivo central, e não apenas pela facilidade de implementação.
 
-### 19.1. Alta prioridade
-- Monitoramento configurável de canais concorrentes.
-- Notificações de novos vídeos publicados por canais monitorados.
-- Identificação de canais emergentes e vídeos promissores (hidden gems).
-- Detecção de saturação de temas e lacunas de conteúdo.
-- Heatmap de dias e horários de publicação, calculado a partir dos dados coletados.
-- Comparação de desempenho entre Shorts e vídeos longos.
-- Exportação de resultados em CSV e JSON.
-- Relatório estatístico completo por canal, com distribuição, médias, medianas, frequência e outliers.
+### 19.1. Núcleo prioritário
+- Pesquisa por tema/palavra-chave e análise de materiais fornecidos ou fontes aprovadas.
+- Identificação de oportunidades editoriais com distinção entre oferta observada e demanda comprovada.
+- Descoberta por canais-semente somente para usos permitidos.
+- Comparação/outlier apenas após validação formal da fonte e do tratamento dos dados.
+- Análise de SEO e recomendações de conteúdo com IA.
+- Geração assistida de tags, títulos, descrições, conceitos de thumbnail, temas e roteiros.
+- Evidências, proveniência, confiança e limitações em todas as recomendações.
 
-### 19.2. Prioridade intermediária
-- Indicadores de desempenho em miniaturas e listagens, com métricas e critérios transparentes.
-- Dossiê exportável de canal em Markdown/JSON, com metadados, vídeos, estatísticas, links de miniaturas e transcrições opcionais.
-- Sugestões/autocomplete de termos de pesquisa, quando houver fonte adequada.
-- Comparação visual de miniaturas.
-- Análise de duração, frequência e consistência de publicação.
-- Benchmarking entre canais do mesmo nicho.
-- Score de momentum, com fórmula e componentes explicados.
+### 19.2. Recursos complementares de alto valor
+- Monitoramento configurável de canais concorrentes e notificações de novas publicações.
+- Detecção de canais emergentes, hidden gems e lacunas de conteúdo.
+- Comparação entre Shorts e vídeos longos, respeitando suas diferenças.
+- Relatórios estatísticos por canal, com distribuição, medianas, frequência e outliers.
+- Análise de comentários para descobrir dúvidas, interesses e ideias de conteúdo.
+- Exportação de pesquisas e relatórios em formatos abertos.
 
 ### 19.3. Posterior ou opcional
-- Geração assistida de títulos, descrições e tags.
-- Score heurístico de SEO com critérios transparentes.
+- Heatmaps de dias e horários, somente com amostra suficiente.
+- Score heurístico de SEO, com critérios transparentes e sem alegar equivalência ao algoritmo do YouTube.
 - Relatórios compartilháveis.
-- Estimativas de receita ou monetização somente como inferências claramente rotuladas, nunca como dados oficiais.
+- Estimativas de receita ou monetização somente como inferências claramente rotuladas.
 
 ### 19.4. Diferenciais a preservar
 - Agente de IA com planejamento de investigações, uso controlado de ferramentas e cruzamento de dados em várias etapas.
-- Gestão multiprovedor de IA, com seleção de modelos por tarefa, limites e fallback respeitando as regras dos serviços.
+- Expansão para múltiplos provedores/modelos somente após o primeiro provedor e o fluxo principal demonstrarem valor; fallback não poderá contornar limites.
 - Banco local estruturado e histórico reutilizável.
 - Backup manual criptografado em nuvem e restauração segura.
 - Rastreabilidade da origem de cada dado: API, página, cálculo local ou estimativa de IA.
-- Transcrição integral em caixa de texto, com timestamps e botão de cópia, sem sincronização com a reprodução.
+- Processamento incremental, coleta sob demanda e baixo consumo de recursos.
+
+A lista de funcionalidades não substitui validação técnica: cada fonte, endpoint, permissão, custo e limite deverá ser comprovado antes de ser tratado como capacidade disponível.
 
 ## 20. Resultado esperado
 
-Ao final do desenvolvimento, a extensão deverá funcionar como uma plataforma de inteligência para YouTube integrada ao navegador.
+Ao final do desenvolvimento, o Sherlock Tube deverá funcionar como uma plataforma de inteligência editorial e otimização de conteúdo para YouTube integrada ao navegador.
 
-O usuário poderá navegar pelo YouTube, consultar informações de vídeos e canais, acompanhar métricas, pesquisar concorrentes, analisar tendências, examinar legendas e comentários e utilizar IA para conduzir investigações complexas.
+O usuário poderá analisar materiais próprios ou legitimamente fornecidos, pesquisar fontes permitidas, organizar evidências e solicitar recomendações de títulos, descrições, thumbnails, temas e roteiros. Descoberta competitiva, comparação de canais, outliers e monitoramento só serão ativados quando a fonte e o uso pretendido forem formalmente compatíveis com as políticas e licenças aplicáveis.
 
-A aplicação deverá aproveitar o histórico que ela própria coleta, sem depender exclusivamente de informações instantâneas. Os dados permanecerão sob controle do usuário, com possibilidade de exportação, backup e restauração.
+A extensão deverá combinar coleta rastreável, cálculos determinísticos e IA para interpretação e criação. As respostas deverão explicar de onde vêm os dados, quais inferências foram feitas, o que não foi possível verificar e qual é o nível de confiança.
 
-A arquitetura deverá permitir que novos provedores de IA, fontes de dados e módulos sejam adicionados futuramente sem exigir uma reescrita completa.
+Os dados permanecerão sob controle do usuário, com persistência mediante confirmação, processamento incremental, limites de recursos e possibilidade de exportação, backup e restauração.
 
-**A proposta central é construir uma ferramenta de inteligência para YouTube, não apenas mais um painel de estatísticas.**
-
----
+**A proposta central é transformar descoberta e dados do YouTube em decisões melhores de SEO e conteúdo — não apenas exibir estatísticas ou armazenar vídeos.**
 
 ## Observação sobre o status deste documento
 
 Este arquivo registra a visão e a especificação do Sherlock Tube, incluindo decisões de produto e a referência visual aprovadas até o momento. Ele não afirma que as funcionalidades já estejam implementadas. Todas as integrações, cotas, permissões, métodos de extração e escolhas tecnológicas deverão ser validados durante a implementação. Requisitos poderão ser refinados à medida que o repositório evoluir.
+
+---
+
+
+## Portões de conformidade e prontidão do produto
+
+As decisões abaixo bloqueiam a ativação dos recursos correspondentes. Nenhuma nota documental substitui aprovação do YouTube ou aconselhamento jurídico quando necessários.
+
+- Não fazer scraping das aplicações do YouTube nem usar endpoints internos não documentados.
+- Não agregar API Data entre proprietários de conteúdo diferentes nem criar métricas derivadas quando as políticas proibirem.
+- Aplicar retenção de 30 dias a Non-Authorized Data e revalidação/exclusão a Authorized Data, conforme a política vigente.
+- Não ativar comparação competitiva, score de outlier multi-canal ou monitoramento até validar fonte, direitos, agregação, retenção e orçamento.
+- Termos observados em metadados são sinais de oferta, não volume de busca ou demanda comprovada.
+- Tags são recomendação secundária; títulos, miniaturas e descrições recebem prioridade editorial.
+- Não prometer transcrição integral de terceiros; oferecer apenas fontes e casos autorizados.
+- Começar com um provedor de IA, saída estruturada, avaliação humana, orçamento e ferramentas protegidas contra prompt injection.
+- A sequência canônica de implementação está na Seção 18.12 da arquitetura técnica.
