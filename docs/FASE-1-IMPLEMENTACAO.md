@@ -60,6 +60,6 @@ Esses itens estão fora do incremento atual, não necessariamente fora do produt
 
 - CI anterior (28/12/2026): testes, TypeScript, ZIP Chromium, ZIP Firefox e upload dos artefatos aprovados.
 - Artefato `sherlock-tube-browser-builds` publicado com sucesso; retenção informada pelo GitHub Actions de 14 dias.
-- Incremento de ingestão local: implementado na branch `fase-1`; validação de arquivos e domínio aprovada no CI run 17. A pré-visualização sob demanda foi adicionada depois e aguarda seu próprio CI.
+- Incremento de ingestão local e pré-visualização sob demanda: implementados na branch `fase-1`; testes, TypeScript, builds Chromium/Firefox e upload de artefatos aprovados no CI run 20.
 - Instalação e comportamento em navegadores reais: ainda não validados manualmente.
 - Nenhum scraping, OAuth, API do YouTube, persistência ou integração de IA implementados.
