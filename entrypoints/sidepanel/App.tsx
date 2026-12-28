@@ -1,9 +1,23 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import type { ChangeEvent } from 'react';
 import { browser } from 'wxt/browser';
 import {
   parseYouTubeContext,
   type YouTubeContext,
 } from '../../src/domain/youtube-context';
+import {
+  MATERIAL_LIMITS,
+  validateMaterialContent,
+  validateMaterialFile,
+} from '../../src/domain/editorial-material';
+
+interface ImportedMaterial {
+  id: string;
+  name: string;
+  content: string;
+  size: number;
+  importedAt: string;
+}
 
 function describeContext(context: YouTubeContext | null): string {
   if (!context) return 'URL não reconhecida como recurso do YouTube';
@@ -26,15 +40,27 @@ function describeContext(context: YouTubeContext | null): string {
   }
 }
 
+function formatBytes(bytes: number): string {
+  return bytes < 1024 ? `${bytes} B` : `${(bytes / 1024).toFixed(1)} KB`;
+}
+
 export default function App() {
   const [url, setUrl] = useState('');
   const [context, setContext] = useState<YouTubeContext | null>(null);
   const [message, setMessage] = useState('Aguardando contexto.');
-  const [materials, setMaterials] = useState('');
+  const [notes, setNotes] = useState('');
+  const [importedMaterials, setImportedMaterials] = useState<ImportedMaterial[]>([]);
+  const [materialStatus, setMaterialStatus] = useState('Nenhum arquivo importado.');
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const contextDescription = useMemo(
     () => describeContext(context),
     [context],
+  );
+
+  const totalFileBytes = useMemo(
+    () => importedMaterials.reduce((total, material) => total + material.size, 0),
+    [importedMaterials],
   );
 
   async function readActiveTab() {
@@ -67,6 +93,76 @@ export default function App() {
     );
   }
 
+  async function importFiles(event: ChangeEvent<HTMLInputElement>) {
+    const input = event.currentTarget;
+    const selectedFiles = Array.from(input.files ?? []);
+    input.value = '';
+
+    if (selectedFiles.length === 0) return;
+
+    const nextMaterials = [...importedMaterials];
+    const feedback: string[] = [];
+    let added = 0;
+
+    for (const file of selectedFiles) {
+      const currentBytes = nextMaterials.reduce(
+        (total, material) => total + material.size,
+        0,
+      );
+      const fileValidation = validateMaterialFile(
+        file,
+        nextMaterials.length,
+        currentBytes,
+      );
+
+      if (!fileValidation.valid) {
+        feedback.push(`${file.name}: ${fileValidation.reason}`);
+        continue;
+      }
+
+      try {
+        const content = (await file.text()).replace(/^\uFEFF/, '');
+        const contentValidation = validateMaterialContent(content);
+
+        if (!contentValidation.valid) {
+          feedback.push(`${file.name}: ${contentValidation.reason}`);
+          continue;
+        }
+
+        nextMaterials.push({
+          id: crypto.randomUUID(),
+          name: file.name,
+          content,
+          size: file.size,
+          importedAt: new Date().toISOString(),
+        });
+        added += 1;
+      } catch {
+        feedback.push(`${file.name}: não foi possível ler o arquivo.`);
+      }
+    }
+
+    if (added > 0) {
+      setImportedMaterials(nextMaterials);
+    }
+
+    const summary = added > 0
+      ? `${added} arquivo(s) importado(s) nesta sessão.`
+      : 'Nenhum arquivo novo foi importado.';
+    setMaterialStatus([summary, ...feedback].join(' '));
+  }
+
+  function removeMaterial(id: string) {
+    setImportedMaterials((current) => current.filter((material) => material.id !== id));
+    setMaterialStatus('Arquivo removido da sessão.');
+  }
+
+  function clearMaterials() {
+    setNotes('');
+    setImportedMaterials([]);
+    setMaterialStatus('Materiais removidos da sessão.');
+  }
+
   useEffect(() => {
     void readActiveTab();
   }, []);
@@ -85,8 +181,8 @@ export default function App() {
       <section className="intro">
         <h2>Transforme pesquisa em estratégia.</h2>
         <p>
-          O ponto de partida para organizar contexto, materiais próprios e
-          recomendações de SEO com evidências.
+          Organize contexto, referências e materiais próprios para preparar
+          análises de SEO e recomendações editoriais baseadas em evidências.
         </p>
       </section>
 
@@ -128,31 +224,84 @@ export default function App() {
             <p className="eyebrow">MATERIAIS DO USUÁRIO</p>
             <h2>Contexto editorial</h2>
           </div>
-          <span className="subtle-tag">Rascunho local</span>
+          <span className="subtle-tag">Somente nesta sessão</span>
         </div>
-        <label htmlFor="materials">Notas, briefing ou texto que você tem direito de utilizar</label>
+
+        <label htmlFor="materials">Notas, briefing ou texto de referência</label>
         <textarea
           id="materials"
-          value={materials}
-          onChange={(event) => setMaterials(event.target.value)}
+          value={notes}
+          onChange={(event) => setNotes(event.target.value)}
           placeholder="Descreva o público, o objetivo do conteúdo, o tema ou cole um material de referência..."
-          rows={6}
+          rows={5}
         />
+
+        <div className="file-import-row">
+          <div>
+            <strong>Arquivos de referência</strong>
+            <p>TXT, MD, CSV ou JSON · até 5 arquivos · 1 MB por arquivo</p>
+          </div>
+          <button type="button" onClick={() => fileInputRef.current?.click()}>
+            Adicionar arquivos
+          </button>
+          <input
+            ref={fileInputRef}
+            className="visually-hidden"
+            type="file"
+            accept=".txt,.md,.csv,.json,text/plain,text/markdown,text/csv,application/json"
+            multiple
+            onChange={(event) => void importFiles(event)}
+            tabIndex={-1}
+            aria-label="Selecionar arquivos de referência"
+          />
+        </div>
+
+        {importedMaterials.length > 0 && (
+          <ul className="material-list">
+            {importedMaterials.map((material) => (
+              <li key={material.id}>
+                <div className="material-info">
+                  <strong>{material.name}</strong>
+                  <span>{formatBytes(material.size)} · {material.content.length.toLocaleString('pt-BR')} caracteres</span>
+                </div>
+                <button
+                  className="remove-material"
+                  type="button"
+                  onClick={() => removeMaterial(material.id)}
+                  aria-label={`Remover ${material.name}`}
+                >
+                  Remover
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+
+        <div className="material-status" role="status" aria-live="polite">
+          <span>{materialStatus}</span>
+          <span>{importedMaterials.length}/{MATERIAL_LIMITS.maxFiles} arquivos · {formatBytes(totalFileBytes)}/2.9 MB</span>
+        </div>
+
+        <button className="secondary-button clear-materials" type="button" onClick={clearMaterials}>
+          Limpar materiais da sessão
+        </button>
+
         <p className="helper-text">
-          Neste protótipo, o texto permanece apenas no estado desta tela. Ainda
-          não é enviado a nenhum serviço nem salvo em banco.
+          Notas e arquivos ficam apenas na memória desta tela. Nada é salvo
+          permanentemente ou enviado a qualquer serviço. Fechar o painel descarta
+          os materiais importados.
         </p>
       </section>
 
       <section className="panel-card ai-card">
         <p className="eyebrow">ANÁLISE E SEO COM IA</p>
-        <h2>Próxima integração</h2>
+        <h2>Preparação dos materiais</h2>
         <p>
-          A conexão com IA será adicionada depois da escolha e validação de um
-          único provedor inicial. Títulos, descrições, thumbnails, temas e
-          roteiros terão prioridade; tags serão tratadas como complemento.
+          Os materiais já podem ser reunidos nesta sessão. A análise por IA será
+          conectada em uma etapa posterior, com escolha explícita do provedor e
+          confirmação antes de transmitir qualquer conteúdo.
         </p>
-        <span className="coming-soon">PROVEDOR AINDA NÃO CONFIGURADO</span>
+        <span className="coming-soon">ANÁLISE POR IA AINDA NÃO CONECTADA</span>
       </section>
 
       <footer className="app-footer">
