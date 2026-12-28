@@ -917,7 +917,7 @@ As seguintes escolhas não devem ser tratadas como decisões finais:
 - Armazenamento e proteção dos tokens OAuth.
 - Estratégia definitiva de obtenção de legendas.
 - Parâmetros de criptografia do backup.
-- Prazo e política de retenção do cache temporário.
+- Validação por benchmark dos limites iniciais de cache já especificados na Seção 7.4; os testes podem reduzi-los.
 - Limites padrão de volume e retenção para comentários, transcrições e outros conteúdos textuais salvos.
 - Limites de consumo configuráveis.
 - Critérios estatísticos para identificar vídeos fora da curva.
