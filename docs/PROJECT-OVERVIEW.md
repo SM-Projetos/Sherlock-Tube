@@ -355,7 +355,7 @@ A extensão utilizará uma arquitetura híbrida, com separação explícita entr
 
 A extensão poderá ler informações que o próprio YouTube apresenta nas páginas relevantes — vídeos, canais, página inicial, resultados de pesquisa, playlists e Shorts. Essa coleta ocorrerá automaticamente, inclusive de forma parcial em segundo plano com o painel fechado e de forma mais completa quando o painel estiver aberto.
 
-Os dados coletados pela navegação serão mantidos apenas em memória ou em cache temporário de sessão, conforme necessário para o funcionamento. Não serão gravados nas tabelas persistentes de vídeos, canais, análises ou histórico sem confirmação explícita na janela de salvamento. A coleta deverá respeitar limites técnicos, permissões do navegador e informações efetivamente expostas ao usuário.
+Os dados temporários serão mantidos exclusivamente pelo serviço único `NavigationCache`, em memória no background/service worker; não haverá cache em IndexedDB nem em `storage.session`. A suspensão/reinicialização do worker apaga o cache e provoca nova coleta sob demanda. Não serão gravados nas tabelas persistentes de vídeos, canais, análises ou histórico sem confirmação explícita na janela de salvamento. A coleta deverá respeitar limites técnicos, permissões do navegador e informações efetivamente expostas ao usuário.
 
 ### 6.2. YouTube Data API v3
 
@@ -437,7 +437,7 @@ Cada métrica deve preservar origem, texto/valor bruto quando extraído do DOM, 
 
 ### 7.4. Cache temporário
 
-O cache é um subsistema efêmero, fora do IndexedDB e do esquema lógico do banco. A política inicial é: memória para payloads; `storage.session` somente para metadados pequenos entre contextos; limite agregado de 8 MiB em `storage.session` (256 KiB por registro); limite de 32 MiB em memória, 2 MiB por item e 200 itens; TTL inicial de 5 minutos; descarte LRU ao atingir limites. Não truncar silenciosamente itens excedentes. Esses são limites internos conservadores, sujeitos a redução por benchmark e à validação dos tetos de cada navegador. Cache nunca entra no histórico ou backup.
+O cache é um único serviço lógico, `NavigationCache`, em memória no background/service worker. Não usa IndexedDB nem `storage.session`. Limites iniciais: 32 MiB no total, 2 MiB por item, 200 itens e TTL de 5 minutos; descarte de expirados e LRU; item excedente é rejeitado sem truncamento silencioso. A suspensão/reinicialização do worker apaga o cache e permite nova coleta sob demanda. Esses limites internos podem ser reduzidos após benchmark; cache nunca entra no histórico ou backup.
 
 ### 7.5. Miniaturas
 
@@ -991,7 +991,7 @@ Esta seção resume decisões obrigatórias. A especificação detalhada e suas 
 - Chrome e Firefox exigem adaptadores próprios para painel lateral; validar ambos na Etapa 0.
 - A coleta parcial em segundo plano não depende de detectar se o painel está aberto. Ao montar, a UI solicita coleta completa.
 - React é fonte de verdade do estado transitório da interface; IndexedDB/Dexie é fonte de verdade dos dados duráveis; o service worker apenas coordena e não mantém estado essencial em memória.
-- Cache efêmero fora do banco: memória e `storage.session` apenas para metadados, com limites e TTL definidos na arquitetura.
+- Cache efêmero único: `NavigationCache` em memória no background/service worker, com limites e TTL definidos na arquitetura; é descartado ao suspender/reiniciar o worker.
 - Transações nunca incluem rede, mensageria, I/O externo, IA ou espera; operações volumosas usam jobs recuperáveis.
 - Histórico registra proveniência, precisão, `observedAt` e `savedAt`; não inventa precisão para métricas arredondadas.
 - Comentários e transcrições têm fontes e permissões diferentes. A API oficial de captions não permite baixar livremente legendas de vídeos de terceiros; a funcionalidade ampla depende de prova de conceito e fonte validada.
