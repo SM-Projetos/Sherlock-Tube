@@ -255,7 +255,7 @@ Para entidades principais, manter ID externo do YouTube, tipo, campos normalizad
 
 Para cada observação permitida, registrar entidade/tipo, valor bruto, unidade, fonte, método, `observedAt`, `savedAt`, precisão, classificação de autorização, finalidade, prazo de retenção, `operationId` e data da última revalidação. Não criar métricas derivadas de API Data sem confirmação formal de que o uso é permitido. Não tratar cópias históricas como exceção à retenção.
 
-Não converter texto ausente em zero. Não aumentar a precisão além daquela apresentada pela fonte. Se a página exibir, por exemplo, um valor abreviado ou arredondado, guardar a representação bruta e marcar a precisão como limitada; não reconstruir dígitos ocultos. Métricas sem instante de observação confiável podem ser salvas como estado atual, mas não devem gerar ponto histórico temporal comparável sem uma marcação explícita de timestamp desconhecido.
+Não converter texto ausente em zero. Não aumentar a precisão além daquela apresentada pela fonte. Se a API ou fonte autorizada retornar valor abreviado/arredondado, guardar a representação bruta e marcar a precisão como limitada; não reconstruir dígitos ocultos. Métricas sem instante de observação confiável podem ser salvas como estado atual, mas não devem gerar ponto histórico temporal comparável sem uma marcação explícita de timestamp desconhecido.
 
 ### 8.3. Índices e unicidade
 
@@ -285,7 +285,7 @@ Princípios obrigatórios:
 
 A extensão deverá medir, em protótipos reais de Chrome e Firefox, consumo de memória em repouso e durante consultas autorizadas, CPU em análise de conjuntos permitidos, tempo até primeira resposta, tempo de conclusão, tamanho do banco e impacto de listas extensas. Os limites quantitativos de aceitação deverão ser definidos após benchmark em máquinas de referência, incluindo hardware modesto; não inventar números sem medição.
 
-Os limites iniciais do cache estão especificados na Seção 18.2 e deverão ser validados por benchmark. O benchmark pode reduzi-los; qualquer aumento exige evidência de memória, latência e estabilidade nos navegadores-alvo.
+Os limites do cache serão definidos por tipo de payload após benchmark, conforme a Seção 18.2. Não fixar números sem evidência de memória, latência e estabilidade nos navegadores-alvo.
 
 O armazenamento persistente e as políticas de retenção do acervo ainda precisam ser definidos após testes com conjuntos reais. Não apagar automaticamente o acervo para respeitar um limite sem política aprovada.
 
@@ -396,16 +396,19 @@ Conteúdo externo é dado não confiável. Nunca pode iniciar chamadas, escolher
 
 Executar os fluxos essenciais no Chrome e Firefox. Validar instalação, abertura/fechamento do painel, navegação SPA, permissões, armazenamento, mensagens e OAuth. Não considerar compatibilidade comprovada apenas porque o build terminou.
 
+
 ### 13.4. Critérios de aceite do primeiro incremento
 
 - extensão carrega nos dois navegadores;
 - painel lateral abre e fecha sem perder o estado necessário;
-- identifica vídeo e canal;
-- coleta alguns campos públicos visíveis;
-- mostra os dados sem persistir;
-- janela Salvar persiste uma entidade de teste após confirmação;
-- salvar novamente atualiza o registro atual e cria novo ponto histórico;
-- testes demonstram que abrir páginas não grava dados nem chama a Data API.
+- identifica URL/rota/ID sem extrair conteúdo do DOM;
+- não executa scraping nem consulta endpoint interno do YouTube;
+- consultas oficiais ocorrem somente após ação explícita ou autorização prévia delimitada;
+- dados exibidos identificam fonte, instante, classificação e limitação;
+- janela Salvar persiste somente dados cujo armazenamento seja permitido e após confirmação;
+- regras de retenção, atualização e exclusão são testadas;
+- abrir uma página não grava dados nem chama a Data API;
+- o recurso de comparação/outlier permanece desativado até aprovação formal de conformidade.
 
 ## 14. Plano incremental de implementação
 
@@ -417,7 +420,7 @@ Estas questões não devem ser resolvidas silenciosamente durante a implementaç
 
 1. Versões mínimas de Chrome e Firefox suportadas.
 2. Resultado do protótipo WXT e estratégia final de painel lateral em cada navegador.
-3. Benchmark dos limites iniciais do cache definidos na Seção 18.2, com possibilidade de redução se os testes indicarem pressão de memória ou quotas menores no navegador-alvo.
+3. Benchmark para definir limites de cache por tipo de payload, sem fixar números antes de medir.
 4. Limite de vídeos relacionados e paginação padrão ao salvar canais grandes.
 5. Limites de tamanho e retenção para comentários e transcrições.
 6. Estratégia concreta para proteção de chaves de provedores e tokens OAuth.
@@ -572,85 +575,75 @@ Exportações JSON/CSV e backups, inclusive criptografados, **excluem por padrã
 
 
 
+
 ### 18.12. Sequência canônica de implementação
 
-Esta é a única sequência de implementação válida nos documentos do projeto. Ela entrega primeiro um fluxo vertical utilizável e depois constrói, em ordem, as capacidades que alimentam o objetivo principal de SEO e conteúdo.
+Esta é a única sequência válida. As etapas que dependem de dados do YouTube ficam condicionadas ao gate de conformidade da Seção 18.14.
 
-**Etapa 0 — Compatibilidade e riscos críticos**
-- Builds instaláveis Chrome/Firefox, painéis e adaptadores.
-- Mensageria, navegação SPA e recuperação após suspensão.
-- IndexedDB mínimo e cache efêmero com limites.
-- Prova de conceito OAuth por navegador, sem Analytics completo.
-- Instrumentação básica para benchmark de memória, CPU e latência.
+**Etapa 0 — Conformidade e compatibilidade**
+- Revisar YouTube API Services Terms/Developer Policies, classificação de dados, scraping, agregação, derivação, retenção, exclusão, atribuição e privacidade.
+- Se o caso de uso central não for permitido, escolher fonte licenciada alternativa ou revisar o escopo antes de construir o recurso.
+- Provar builds/painéis Chrome e Firefox, mensageria, OAuth quando aplicável e instrumentação de benchmark.
 
-**Etapa 1 — Coleta pública mínima e painel vertical**
-- Detectar vídeo/canal e contextos prioritários.
-- Coletar campos públicos disponíveis e exibir proveniência/indisponibilidade.
-- Manter coleta temporária; coleta parcial não depende do estado do painel.
-- Primeiro fluxo de análise de um vídeo, sem IA obrigatória.
+**Etapa 1 — Núcleo de produto sem scraping**
+- Detectar URL/rota/ID sem extrair DOM.
+- Painel com dados fornecidos pelo usuário e materiais locais legítimos.
+- Um provedor de IA, saída estruturada e orçamento de tokens.
+- Nenhuma coleta de conteúdo por DOM ou endpoint interno.
 
-**Etapa 2 — Banco, primeiro salvamento e exportação local**
-- Janela de seleção e confirmação; deduplicação e atualização de entidades.
-- Histórico com proveniência, precisão e timestamps.
-- Jobs em lotes somente para operações volumosas.
-- Exportação JSON local obrigatória junto ao primeiro fluxo de salvamento, com schema versionado.
-- Importação JSON com validação, pré-visualização do impacto e confirmação; nunca sobrescrever sem confirmação.
+**Etapa 2 — Persistência e ciclo de vida de dados**
+- Banco mínimo, seleção e confirmação.
+- Exportação/importação versionada.
+- Retenção por fonte, atualização, exclusão propagada e teste de revogação.
 
-**Etapa 3 — Pesquisa e descoberta de vídeos/canais**
-- Pesquisa explícita por tema, palavra-chave, nicho e canal.
-- Filtros disponíveis por idioma, região, período, formato e demais parâmetros suportados.
-- Paginação, orçamento de quota e enriquecimento dos IDs retornados.
-- Seleção de resultados e coleta aprofundada sob demanda.
+**Etapa 3 — Integrações oficiais permitidas**
+- Adaptadores Data API/Analytics apenas para casos de uso aprovados.
+- Busca por termo e varredura de uploads com orçamento e proveniência.
+- Watchlist autorizada somente quando consulta recorrente e retenção forem permitidas.
 
-**Etapa 4 — Comparação e identificação de vídeos fora da curva**
-- Grupos de referência por canal, tema/nicho, formato e idade do vídeo.
-- Estatísticas robustas e critérios explicáveis; não classificar apenas por views absolutas.
-- Separar popularidade, outlier relativo e aceleração temporal.
-- Mostrar amostra, dados ausentes, justificativa e confiança.
-- Validar critérios com conjuntos reais antes de fixar pesos/limiares.
+**Etapa 4 — Descoberta e análise**
+- Ativar somente formas de comparação/score formalmente permitidas.
+- Validar algoritmo com conjunto real permitido, revisão humana e controle de falsos positivos.
+- Se não houver fonte/uso permitido, manter a função desativada e documentar a limitação.
 
-**Etapa 5 — SEO, análises e agentes de IA**
-- Pipeline de evidências → cálculos locais → contexto mínimo → interpretação IA.
-- Recomendações de tags, títulos, descrições, briefings de thumbnail, temas e roteiros.
-- Modo rápido e investigação multi-etapas.
-- Um provedor inicial, contratos extensíveis, controle de dados enviados e orçamento de tokens/custos.
+**Etapa 5 — SEO e geração editorial**
+- Pesquisa de demanda apenas com fonte licenciada/permitida.
+- Recomendações de título, descrição, thumbnail, tema e roteiro.
+- Tags secundárias; avaliação humana e regressão de qualidade.
 
-**Etapa 6 — YouTube Analytics OAuth**
-- Implementar somente após aprovação da prova de conceito, redirects, escopos e políticas.
-- Consultas privadas apenas ao canal autorizado e mediante ação explícita.
-- Usar métricas privadas para análises do próprio canal, sem misturá-las com métricas públicas de concorrentes.
+**Etapa 6 — Analytics OAuth**
+- Implementar para o canal autorizado, após prova de conceito e validação de política.
+- Aplicar limites de acesso, retenção, revalidação e exclusão.
 
-**Etapa 7 — Backup e restauração**
-- Backup criptografado, provedores de nuvem, integridade e retenção.
-- Segredos excluídos; reconexão/reinserção após restauração.
+**Etapa 7 — Backup/restauração**
+- Backups compatíveis com retenção e exclusão exigidas; não copiar audiovisual nem segredos.
+- Restauração com validação e reconexão de credenciais.
 
 **Etapa 8 — Estabilização e distribuição**
-- Matriz de compatibilidade, testes, acessibilidade, documentação, privacidade e publicação.
-- Benchmarks de desempenho e revisão de consumo em hardware modesto.
+- Testes, acessibilidade, documentação, privacidade, auditoria de conformidade e benchmarks.
 
-Não antecipar subsistemas sem caso de uso. Mudanças de ordem exigem justificativa técnica registrada e não podem eliminar requisitos aprovados.
+Não iniciar etapa bloqueada até que suas dependências de conformidade estejam resolvidas. Mudanças de ordem exigem justificativa registrada.
+
 
 ### 18.13. Critérios de aceite da arquitetura
 
 A arquitetura somente será considerada validada com evidência reproduzível de:
 1. builds e painéis funcionais nos dois navegadores;
-2. coleta parcial sem dependência da visibilidade do painel e sem persistência;
-3. coleta completa solicitada pela UI ao ser montada;
-4. cache separado, limitado, expirável e descartável;
-5. estado transitório da UI em React e dados duráveis em IndexedDB;
-6. salvamento pequeno transacional e operação volumosa recuperável em jobs;
-7. ausência de rede, mensageria ou espera externa dentro de transações;
-8. histórico sem precisão inventada e idempotência por operação;
-9. exportação/importação JSON com validação e confirmação;
-10. prova OAuth por navegador e ausência de segredos em content scripts, logs, exportações e backups;
-11. busca por tema/nicho com paginação, orçamento de quota e enriquecimento de IDs;
-12. classificação de outliers com grupos de referência, amostra, explicação e tratamento de dados insuficientes;
-13. distinção testada entre popularidade absoluta, desempenho relativo e aceleração temporal;
-14. pipeline de IA que produz saídas estruturadas de SEO/conteúdo e rastreia evidências, inferências e confiança;
-15. benchmark de memória, CPU, latência e armazenamento em pesquisa e análise de conjuntos grandes.
+2. identificação de URL/rota/ID sem scraping ou extração de conteúdo;
+3. consultas oficiais somente após ação explícita ou autorização prévia específica e revogável;
+4. classificação de dados, proveniência e prazo de retenção registrados;
+5. salvamento transacional e jobs recuperáveis quando necessários;
+6. ausência de rede, mensageria ou espera externa dentro de transações;
+7. retenção, atualização, revalidação e exclusão propagadas testadas;
+8. exportação/importação JSON com validação e confirmação;
+9. OAuth por navegador e ausência de segredos em content scripts, logs, exportações e backups;
+10. orçamento de quota/custo por operação, com limites e cancelamento;
+11. descoberta por termo/canais-semente apenas para finalidades permitidas;
+12. comparação/outlier desativados até aprovação formal de agregação e derivação;
+13. pipeline de IA com schema, evidências rastreáveis, avaliação humana e proteção contra prompt injection;
+14. benchmark de memória, CPU, latência e armazenamento em fluxos autorizados.
 
 Até a validação, WXT, React, Dexie e demais escolhas continuam recomendações sujeitas ao protótipo.
-
 
 ### 18.14. Gate de conformidade do YouTube
 
