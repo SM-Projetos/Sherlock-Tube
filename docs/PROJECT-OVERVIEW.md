@@ -418,6 +418,7 @@ A regra padrão será **coletar automaticamente, mas não persistir automaticame
 - **Consultas por API:** a YouTube Data API v3 e a YouTube Analytics API somente serão chamadas após solicitação explícita do usuário. Os resultados permanecem temporários até a confirmação de salvamento.
 - **Botão Salvar:** ao ser acionado, abre sempre uma janela de seleção e confirmação. O usuário escolhe o que persistir, em vez de gravar automaticamente tudo o que estiver disponível.
 - **Escopo de salvamento:** conforme o contexto, permitir salvar somente dados do vídeo, somente dados do canal, canal e vídeos relacionados, vídeos selecionados ou resultados selecionados de pesquisa/playlist. Categorias adicionais, como comentários, transcrições e análises, poderão ser incluídas ou excluídas na janela.
+- **Conteúdo do salvamento:** para cada entidade selecionada, reunir e salvar os dados públicos disponíveis na coleta da página e os campos retornados pelas APIs que o usuário solicitou. Dados privados de Analytics somente serão incluídos quando houver autorização OAuth válida e o usuário selecionar essa categoria. Não preencher campos ausentes com suposições ou estimativas não identificadas.
 - **Estimativa:** quando tecnicamente viável, a janela deverá informar quantidade de entidades e estimativa do espaço necessário antes da confirmação.
 - **Sem salvamento implícito:** abrir páginas, abrir o painel, executar coleta pública ou consultar uma API não deve, isoladamente, gravar dados no acervo persistente.
 
