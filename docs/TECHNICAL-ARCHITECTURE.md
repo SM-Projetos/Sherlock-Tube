@@ -311,6 +311,24 @@ O armazenamento persistente e as políticas de retenção do acervo ainda precis
 
 Não tratar storage da extensão ou IndexedDB como cofre. Antes de habilitar provedor, definir ameaça, permissões de host, domínio do endpoint, proteção e aviso ao usuário. Começar com um provedor e uma credencial; sem fallback/rotação para contornar limites. Credenciais e tokens nunca chegam a content scripts, páginas ou prompts. Exportações/backups excluem todos os segredos; após restauração, usuário reinsere chaves e reconecta OAuth.
 
+### 10.1.1. Provedor inicial de IA — Kilo Gateway
+
+A primeira integração do Sherlock Tube usa o Kilo Gateway, cuja API é compatível com OpenAI Chat Completions.
+
+- Base URL oficial: `https://ai-gateway.kilo.ai/api/v1`.
+- Catálogo público: `GET /models`, sem autenticação.
+- Inferência: `POST /chat/completions`, com chave Bearer do usuário.
+- Solicitar somente a permissão opcional de host `https://ai-gateway.kilo.ai/*`, no momento em que o usuário carregar modelos, testar a conexão ou iniciar uma análise.
+- A chave fica somente em memória no contexto do painel. Não persistir em `storage.local`, IndexedDB, exportações, logs ou backups. Ao fechar/recarregar o painel, solicitar novamente.
+- Não enviar a URL da aba, conteúdo de páginas ou dados de navegação. O primeiro fluxo transmite somente notas e arquivos que o usuário adicionou e confirmou.
+- Antes de cada análise, exibir confirmação explícita com provedor, modelo, quantidade de materiais e tamanho aproximado do texto.
+- Enviar `provider: { data_collection: "deny" }` para solicitar que o provedor upstream não colete/retenha os dados, quando suportado. Isso não elimina o processamento do próprio Kilo Gateway nem substitui sua política de privacidade.
+- Não habilitar fallback, rotação de credenciais, ferramentas/autonomia do agente ou envio em segundo plano no primeiro incremento.
+- O teste de conexão envia apenas uma mensagem fixa de diagnóstico, sem materiais do usuário.
+- O catálogo público não exige chave; a chamada de inferência exige autenticação.
+
+A decisão de manter a chave somente em memória é deliberada: o armazenamento da extensão não é um cofre. Uma estratégia de persistência de credenciais só poderá ser adotada após análise de ameaça, UX de desbloqueio e avaliação das capacidades de armazenamento seguro em Chrome e Firefox.
+
 ## 11. Interface e módulos
 
 A interface aprovada no PROJECT-OVERVIEW permanece a referência. A arquitetura deve suportar:
