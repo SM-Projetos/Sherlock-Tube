@@ -42,7 +42,7 @@ function firstString(...values: unknown[]): string | undefined {
       }
     } else if (value && typeof value === 'object') {
       const node = value as JsonLdNode;
-      const candidate = asString(node.name) ?? asString(node['@id']);
+      const candidate = asString(node.name) ?? asString(node.url) ?? asString(node.contentUrl) ?? asString(node['@id']);
       if (candidate) return candidate;
     }
   }
@@ -102,6 +102,14 @@ function getViewCount(video: JsonLdNode | undefined): number | undefined {
   for (const item of statistics) {
     if (!item || typeof item !== 'object') continue;
     const statistic = item as JsonLdNode;
+    const interactionType = statistic.interactionType;
+    const interactionName = interactionType && typeof interactionType === 'object'
+      ? (interactionType as JsonLdNode)['@type']
+      : undefined;
+    if (
+      typeof interactionName === 'string' &&
+      !interactionName.toLowerCase().endsWith('watchaction')
+    ) continue;
     const count = normalizeCount(statistic.userInteractionCount);
     if (count !== undefined) return count;
   }
@@ -129,12 +137,13 @@ export function extractYouTubePageMetadata(
   const structuredThumbnail = firstString(video?.thumbnailUrl, channel?.image);
   const metaThumbnail = meta(document, 'og:image', 'twitter:image');
   const thumbnailUrl = structuredThumbnail ?? metaThumbnail;
-  const channelName = firstString(
+  const structuredChannelName = firstString(
     (video?.author as JsonLdNode | undefined)?.name,
     (video?.publisher as JsonLdNode | undefined)?.name,
     channel?.name,
-    meta(document, 'author'),
   );
+  const metaChannelName = meta(document, 'author');
+  const channelName = structuredChannelName ?? metaChannelName;
   const structuredPublishedAt = firstString(video?.uploadDate, video?.datePublished);
   const metaPublishedAt = meta(document, 'datePublished', 'uploadDate');
   const publishedAt = structuredPublishedAt ?? metaPublishedAt;
@@ -150,10 +159,8 @@ export function extractYouTubePageMetadata(
   else if (metaDescription) sourceByField.description = 'meta';
   if (structuredThumbnail) sourceByField.thumbnailUrl = 'json-ld';
   else if (metaThumbnail) sourceByField.thumbnailUrl = 'meta';
-  if (channelName) {
-    sourceByField.channelName =
-      video?.author || video?.publisher || channel?.name ? 'json-ld' : 'meta';
-  }
+  if (structuredChannelName) sourceByField.channelName = 'json-ld';
+  else if (metaChannelName) sourceByField.channelName = 'meta';
   if (structuredPublishedAt) sourceByField.publishedAt = 'json-ld';
   else if (metaPublishedAt) sourceByField.publishedAt = 'meta';
   if (structuredDuration) sourceByField.duration = 'json-ld';
