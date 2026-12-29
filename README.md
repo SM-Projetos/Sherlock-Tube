@@ -4,23 +4,27 @@ Extensão de navegador para pesquisa, inteligência editorial e otimização de 
 
 ## Estado atual
 
-O projeto está no início da **Fase 1**. O primeiro protótipo implementa:
-- painel lateral com React;
-- configuração multiplataforma com WXT;
-- leitura da URL da aba ativa;
+A branch `fase-3` mantém o núcleo de navegação e materiais do usuário:
+- painel lateral com React e configuração multiplataforma via WXT;
+- leitura da URL da aba ativa e atualização ao trocar de aba ou navegar;
 - identificação de tipo e ID de recurso exclusivamente a partir da URL;
-- campo de materiais fornecidos pelo usuário, ainda mantido somente em memória;
+- suporte a vídeos, Shorts, canais, playlists, pesquisa, página inicial e contexto desconhecido;
+- notas e arquivos de referência fornecidos pelo usuário, mantidos somente em memória;
 - testes unitários do parser de URLs.
 
-Ainda não há coleta de dados da YouTube API, persistência, OAuth ou integração com provedor de IA.
+**Não há coleta de conteúdo das páginas do YouTube.** Títulos, descrições, métricas, comentários, transcrições e miniaturas não são extraídos do DOM, JSON-LD, metatags, estado interno ou endpoints não documentados.
+
+Ainda não há integração com YouTube Data API/Analytics, persistência, OAuth ou provedor de IA.
 
 ## Regras de implementação
 
-- Não fazer scraping do DOM, chamadas a endpoints internos ou coleta indireta de conteúdo das aplicações do YouTube.
-- Não implementar agregação competitiva, métricas derivadas ou scores de outlier com YouTube API Data enquanto o gate de conformidade da arquitetura não for resolvido.
+- Não fazer scraping direto ou indireto das aplicações do YouTube/Google.
+- Não usar endpoints internos não documentados nem dados raspados por terceiros.
+- Não implementar agregação competitiva, métricas derivadas ou scores de outlier com YouTube API Data enquanto os gates de conformidade da arquitetura não forem resolvidos.
 - Não tratar termos encontrados em conteúdo como volume ou demanda de busca.
 - Não enviar materiais a serviços externos sem ação explícita do usuário.
-- Não incluir chaves, tokens ou segredos no repositório.
+- Não incluir chaves, tokens ou segredos no repositório ou no bundle público.
+- Consultas a APIs oficiais dependem de finalidade, autorização e regras de uso documentadas.
 
 ## Requisitos
 
@@ -54,4 +58,4 @@ npm test
 npm run typecheck
 ```
 
-A stack e os alvos de navegador ainda precisam passar pela prova de conceito descrita em `docs/TECHNICAL-ARCHITECTURE.md`.
+A sequência canônica de implementação e os gates de conformidade estão documentados em `docs/TECHNICAL-ARCHITECTURE.md`.
