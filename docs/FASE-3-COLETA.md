@@ -63,7 +63,7 @@ A arquitetura consolidada proíbe scraping das aplicações do YouTube, incluind
 - A chave é mantida apenas no estado em memória do painel; não é gravada em `storage`, IndexedDB, logs ou backups.
 - Cada análise apresenta confirmação com quantidade de materiais e caracteres antes de transmitir.
 - Somente notas e arquivos importados são enviados. URL da aba e conteúdo das páginas não são incluídos.
-- As requisições pedem `provider.data_collection = "deny"` para o provedor upstream, quando suportado. Isso não impede o próprio Kilo Gateway de processar a solicitação.
+- Por padrão, as requisições pedem `provider.data_collection = "deny"` para o provedor upstream. O usuário pode marcar uma opção explícita para permitir coleta/retenção upstream, necessária para algumas rotas gratuitas. Isso não impede o próprio Kilo Gateway de processar a solicitação.
 - A confirmação mostra uma estimativa aproximada de tokens de entrada, limite de 1.800 tokens de saída e informa que ainda não há estimativa monetária.
 - A rota `kilo-auto/free` recebe aviso específico: provedores de destino podem registrar prompts e respostas; não enviar dados pessoais ou confidenciais.
 - Não há agente com ferramentas, fallback de modelos, roteamento automático ou envio em segundo plano nesta primeira integração.
