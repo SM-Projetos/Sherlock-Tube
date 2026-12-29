@@ -78,7 +78,7 @@ describe('Kilo Gateway adapter', () => {
   });
 
   it('rejects empty credentials and model IDs before network access', async () => {
-    const fetchMock = vi.fn();
+    const fetchMock = vi.fn<typeof fetch>();
     await expect(createKiloChatCompletion({
       apiKey: ' ',
       model: 'provider/model-a',
