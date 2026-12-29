@@ -242,7 +242,7 @@ export default function App() {
           <span className="result-label">RECURSO IDENTIFICADO</span>
           <strong>{contextDescription}</strong>
           <p>{message}</p>
-
+        </div>
       </section>
 
       <section className="panel-card">
