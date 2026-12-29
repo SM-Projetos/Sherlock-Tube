@@ -60,6 +60,7 @@ A arquitetura consolidada proíbe scraping das aplicações do YouTube, incluind
 - Catálogo de modelos consultado por `GET /models`; não exige chave.
 - Inferência por `POST /chat/completions`.
 - Permissão opcional de host solicitada somente quando o usuário carrega modelos, testa a conexão ou inicia uma análise.
+- No Firefox 140+, o manifesto declara como opcionais as categorias de transmissão de credenciais e conteúdo; a permissão de dados é solicitada no momento do envio, junto com o acesso ao host. No Chromium, permanece a confirmação explícita por operação.
 - A chave é mantida apenas no estado em memória do painel; não é gravada em `storage`, IndexedDB, logs ou backups.
 - Cada análise apresenta confirmação com quantidade de materiais e caracteres antes de transmitir.
 - Somente notas e arquivos importados são enviados. URL da aba e conteúdo das páginas não são incluídos.
