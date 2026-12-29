@@ -180,7 +180,7 @@ export default function App() {
           <p className="eyebrow">INTELIGÊNCIA EDITORIAL</p>
           <h1>Sherlock Tube</h1>
         </div>
-        <span className="phase-tag">FASE 1</span>
+        <span className="phase-tag">FASE 3</span>
       </header>
 
       <section className="intro">
