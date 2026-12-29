@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import KiloGatewayPanel from './KiloGatewayPanel';
 import type { ChangeEvent } from 'react';
 import { browser } from 'wxt/browser';
 import {
@@ -337,16 +338,7 @@ export default function App() {
         </p>
       </section>
 
-      <section className="panel-card ai-card">
-        <p className="eyebrow">ANÁLISE E SEO COM IA</p>
-        <h2>Preparação dos materiais</h2>
-        <p>
-          Os materiais já podem ser reunidos nesta sessão. A análise por IA será
-          conectada em uma etapa posterior, com escolha explícita do provedor e
-          confirmação antes de transmitir qualquer conteúdo.
-        </p>
-        <span className="coming-soon">ANÁLISE POR IA AINDA NÃO CONECTADA</span>
-      </section>
+      <KiloGatewayPanel notes={notes} materials={importedMaterials} />
 
       <footer className="app-footer">
         <span>Contexto de navegação</span>
