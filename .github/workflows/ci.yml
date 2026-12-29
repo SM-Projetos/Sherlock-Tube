@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - fase-1
+      - fase-3
   pull_request:
     branches:
       - main
