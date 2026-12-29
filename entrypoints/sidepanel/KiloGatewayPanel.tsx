@@ -18,16 +18,16 @@ interface KiloGatewayPanelProps {
 
 const GATEWAY_ORIGIN = 'https://ai-gateway.kilo.ai/*';
 
-function requestGatewayAccess(includeCredentialsAndMaterials: boolean): Promise<boolean> {
+function requestGatewayAccess(dataCategories: string[] = []): Promise<boolean> {
   // Firefox has a separate optional consent API for data transmitted outside
   // the extension. Request it together with host access in the same user gesture.
   const runtime = browser.runtime as typeof browser.runtime & {
     getBrowserInfo?: () => Promise<{ name?: string }>;
   };
-  if (includeCredentialsAndMaterials && typeof runtime.getBrowserInfo === 'function') {
+  if (dataCategories.length > 0 && typeof runtime.getBrowserInfo === 'function') {
     return browser.permissions.request({
       origins: [GATEWAY_ORIGIN],
-      data_collection: ['authenticationInfo', 'websiteContent', 'personallyIdentifyingInfo'],
+      data_collection: dataCategories,
     } as unknown as Parameters<typeof browser.permissions.request>[0]);
   }
 
@@ -62,7 +62,7 @@ export default function KiloGatewayPanel({ notes, materials }: KiloGatewayPanelP
     setBusy(true);
     setStatus('Consultando o catálogo público de modelos do Kilo Gateway...');
     try {
-      if (!(await requestGatewayAccess(false))) {
+      if (!(await requestGatewayAccess())) {
         setStatus('Acesso ao domínio do Kilo Gateway não foi autorizado.');
         return;
       }
@@ -87,7 +87,7 @@ export default function KiloGatewayPanel({ notes, materials }: KiloGatewayPanelP
     setResult('');
     setUsage(null);
     try {
-      if (!(await requestGatewayAccess(false))) {
+      if (!(await requestGatewayAccess(['authenticationInfo']))) {
         setStatus('Acesso ao domínio do Kilo Gateway não foi autorizado.');
         return;
       }
@@ -117,7 +117,7 @@ export default function KiloGatewayPanel({ notes, materials }: KiloGatewayPanelP
       setStatus('Adicione notas ou arquivos antes de iniciar uma análise.');
       return;
     }
-    if (!(await requestGatewayAccess(true))) {
+    if (!(await requestGatewayAccess(['authenticationInfo', 'websiteContent', 'personallyIdentifyingInfo']))) {
       setStatus('Acesso ao domínio do Kilo Gateway não foi autorizado.');
       return;
     }
