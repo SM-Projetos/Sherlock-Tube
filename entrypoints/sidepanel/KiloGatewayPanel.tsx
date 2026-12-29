@@ -110,7 +110,7 @@ export default function KiloGatewayPanel({ notes, materials }: KiloGatewayPanelP
     }
 
     const approved = window.confirm(
-      `Você está prestes a enviar ${materialCount} material(is), com ${materialText.length.toLocaleString('pt-BR')} caracteres, ao Kilo Gateway para processamento pelo modelo "${modelId}".\n\nSerão enviados somente as notas e os arquivos importados nesta sessão. A URL do YouTube e o conteúdo das páginas não serão enviados.\n\nDeseja continuar?`,
+      `Você está prestes a enviar ${materialCount} material(is), com ${materialText.length.toLocaleString('pt-BR')} caracteres (estimativa aproximada de ${estimatedInputTokens.toLocaleString('pt-BR')} tokens de entrada), ao Kilo Gateway para processamento pelo modelo "${modelId}". A saída está limitada a 1.800 tokens.\n\nSerão enviados somente as notas e os arquivos importados nesta sessão. A URL do YouTube e o conteúdo das páginas não serão enviados.\n\nO custo depende do modelo e da sua conta; esta versão ainda não calcula uma estimativa monetária.${usesAutoFreeRoute ? '\n\nATENÇÃO: Kilo Auto Free pode encaminhar prompts a provedores que registram entradas e saídas. Não envie dados pessoais ou confidenciais por essa rota.' : ''}\n\nDeseja continuar?`,
     );
     if (!approved) {
       setStatus('Envio cancelado. Nenhum material foi transmitido.');
