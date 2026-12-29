@@ -80,4 +80,5 @@ A arquitetura consolidada proíbe scraping das aplicações do YouTube, incluind
 7. Cancele uma vez e confirme que nenhum material foi enviado.
 8. Confirme outra análise e verifique a resposta e o uso de tokens, quando retornado.
 9. Feche e reabra a sidebar; confirme que a chave não foi mantida e precisa ser informada novamente.
-10. Repita no Firefox e Chromium. Confirme que a permissão de host é solicitada sob demanda.
+10. Repita no Firefox 140+ e Chromium. Confirme que a permissão de host é solicitada sob demanda.
+11. No Firefox, confirme que o navegador solicita separadamente consentimento opcional para credenciais e materiais antes da transmissão; negar deve impedir a chamada autenticada.
