@@ -17,6 +17,7 @@ export interface KiloChatOptions {
   messages: KiloChatMessage[];
   maxTokens?: number;
   temperature?: number;
+  dataCollection?: 'allow' | 'deny';
   fetchImpl?: typeof fetch;
 }
 
@@ -76,6 +77,7 @@ export async function createKiloChatCompletion({
   messages,
   maxTokens = 1200,
   temperature = 0.4,
+  dataCollection = 'deny',
   fetchImpl = fetch,
 }: KiloChatOptions): Promise<{ content: string; model: string; usage?: { prompt_tokens?: number; completion_tokens?: number; total_tokens?: number } }> {
   if (!apiKey.trim()) throw new Error('Informe sua chave do Kilo Gateway.');
@@ -94,7 +96,7 @@ export async function createKiloChatCompletion({
       max_tokens: maxTokens,
       temperature,
       stream: false,
-      provider: { data_collection: 'deny' },
+      provider: { data_collection: dataCollection },
     }),
   });
 
