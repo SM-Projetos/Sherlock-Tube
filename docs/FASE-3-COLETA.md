@@ -24,14 +24,14 @@ A arquitetura consolidada proíbe scraping das aplicações do YouTube, incluind
 - Nenhum endpoint interno do YouTube é consultado.
 - Nenhuma chamada à YouTube Data API ou Analytics API é realizada.
 - Nenhum dado de navegação é salvo permanentemente.
-- Nenhum dado é enviado a provedor de IA.
+- Materiais não são enviados automaticamente; o primeiro provedor integrado é o Kilo Gateway e exige ação explícita, confirmação por operação e acesso ao domínio autorizado pelo navegador.
 
 ## Próximos passos permitidos
 
 1. Validar os builds e testes em CI para Firefox e Chromium.
 2. Validar manualmente o painel e a atualização do contexto nos dois navegadores.
 3. Consolidar o fluxo de materiais locais e a preparação de contexto editorial.
-4. Definir e validar o primeiro provedor de IA, com saída estruturada, orçamento e confirmação explícita antes de enviar materiais.
+4. Validar manualmente o Kilo Gateway, incluindo permissão de host, catálogo de modelos, autenticação, confirmação e análise de materiais.
 5. Somente depois do gate de conformidade, avaliar integrações oficiais permitidas com YouTube Data API/Analytics API.
 
 ## Teste manual
@@ -52,3 +52,29 @@ A arquitetura consolidada proíbe scraping das aplicações do YouTube, incluind
 - Testes e typecheck passam.
 - Não existe coleta de conteúdo por DOM, JSON-LD, metatags ou endpoints internos.
 - Não há persistência automática nem chamadas externas não solicitadas.
+
+
+## Kilo Gateway — integração inicial
+
+- API OpenAI-compatible em `https://ai-gateway.kilo.ai/api/v1`.
+- Catálogo de modelos consultado por `GET /models`; não exige chave.
+- Inferência por `POST /chat/completions`.
+- Permissão opcional de host solicitada somente quando o usuário carrega modelos, testa a conexão ou inicia uma análise.
+- A chave é mantida apenas no estado em memória do painel; não é gravada em `storage`, IndexedDB, logs ou backups.
+- Cada análise apresenta confirmação com quantidade de materiais e caracteres antes de transmitir.
+- Somente notas e arquivos importados são enviados. URL da aba e conteúdo das páginas não são incluídos.
+- As requisições pedem `provider.data_collection = "deny"` para o provedor upstream, quando suportado. Isso não impede o próprio Kilo Gateway de processar a solicitação.
+- Não há agente com ferramentas, fallback de modelos, roteamento automático ou envio em segundo plano nesta primeira integração.
+
+### Teste manual do provedor
+
+1. Abra a sidebar e localize **Kilo Gateway**.
+2. Carregue o catálogo e confirme que os modelos são listados.
+3. Informe sua chave e selecione/digite um ID de modelo.
+4. Use **Testar conexão** e confirme a resposta.
+5. Adicione uma nota ou arquivo de referência.
+6. Use **Enviar materiais e analisar**; confira a confirmação com a contagem de conteúdo.
+7. Cancele uma vez e confirme que nenhum material foi enviado.
+8. Confirme outra análise e verifique a resposta e o uso de tokens, quando retornado.
+9. Feche e reabra a sidebar; confirme que a chave não foi mantida e precisa ser informada novamente.
+10. Repita no Firefox e Chromium. Confirme que a permissão de host é solicitada sob demanda.
