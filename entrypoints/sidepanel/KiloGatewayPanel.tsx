@@ -18,9 +18,20 @@ interface KiloGatewayPanelProps {
 
 const GATEWAY_ORIGIN = 'https://ai-gateway.kilo.ai/*';
 
-function requestGatewayPermission(): Promise<boolean> {
-  // Call directly from the click handler so the browser can associate the
-  // optional-host permission prompt with the user's gesture.
+function requestGatewayAccess(includeCredentialsAndMaterials: boolean): Promise<boolean> {
+  // Firefox has a separate optional consent API for data transmitted outside
+  // the extension. Request it together with host access in the same user gesture.
+  const runtime = browser.runtime as typeof browser.runtime & {
+    getBrowserInfo?: () => Promise<{ name?: string }>;
+  };
+  if (includeCredentialsAndMaterials && typeof runtime.getBrowserInfo === 'function') {
+    return browser.permissions.request({
+      origins: [GATEWAY_ORIGIN],
+      data_collection: ['authenticationInfo', 'websiteContent', 'personallyIdentifyingInfo'],
+    } as unknown as Parameters<typeof browser.permissions.request>[0]);
+  }
+
+  // Chromium uses the per-operation confirmation shown before analysis.
   return browser.permissions.request({ origins: [GATEWAY_ORIGIN] });
 }
 
@@ -51,7 +62,7 @@ export default function KiloGatewayPanel({ notes, materials }: KiloGatewayPanelP
     setBusy(true);
     setStatus('Consultando o catálogo público de modelos do Kilo Gateway...');
     try {
-      if (!(await requestGatewayPermission())) {
+      if (!(await requestGatewayAccess(false))) {
         setStatus('Acesso ao domínio do Kilo Gateway não foi autorizado.');
         return;
       }
@@ -76,7 +87,7 @@ export default function KiloGatewayPanel({ notes, materials }: KiloGatewayPanelP
     setResult('');
     setUsage(null);
     try {
-      if (!(await requestGatewayPermission())) {
+      if (!(await requestGatewayAccess(false))) {
         setStatus('Acesso ao domínio do Kilo Gateway não foi autorizado.');
         return;
       }
@@ -106,7 +117,7 @@ export default function KiloGatewayPanel({ notes, materials }: KiloGatewayPanelP
       setStatus('Adicione notas ou arquivos antes de iniciar uma análise.');
       return;
     }
-    if (!(await requestGatewayPermission())) {
+    if (!(await requestGatewayAccess(true))) {
       setStatus('Acesso ao domínio do Kilo Gateway não foi autorizado.');
       return;
     }
