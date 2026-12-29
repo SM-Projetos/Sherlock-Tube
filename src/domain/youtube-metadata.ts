@@ -8,7 +8,7 @@ export interface YouTubePageMetadata {
   publishedAt?: string;
   duration?: string;
   viewCount?: number;
-  sourceByField: Partial<Record<keyof Omit<YouTubePageMetadata, 'sourceByField'>, 'json-ld' | 'meta'>>;
+  sourceByField: Partial<Record<keyof Omit<YouTubePageMetadata, 'sourceByField'>, 'json-ld' | 'meta' | 'document-title'>>;
   collectedAt: string;
 }
 
@@ -85,7 +85,7 @@ export function extractYouTubePageMetadata(
     return (Array.isArray(type) ? type : [type]).some((entry) => entry === 'Person' || entry === 'Organization');
   });
   const sourceByField: YouTubePageMetadata['sourceByField'] = {};
-  const title = firstString(video?.name, meta(document, 'og:title', 'twitter:title'), document.title);
+  const structuredTitle = firstString(video?.name);\n  const metaTitle = meta(document, 'og:title', 'twitter:title');\n  const title = firstString(structuredTitle, metaTitle, document.title);
   const description = firstString(video?.description, meta(document, 'og:description', 'description', 'twitter:description'));
   const thumbnailUrl = firstString(video?.thumbnailUrl, meta(document, 'og:image', 'twitter:image'));
   const channelName = firstString(
