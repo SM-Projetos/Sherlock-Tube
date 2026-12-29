@@ -30,6 +30,13 @@ describe('parseYouTubeContext', () => {
     });
   });
 
+  it('identifies channel IDs in /channel/ routes', () => {
+    expect(parseYouTubeContext('https://www.youtube.com/channel/UC123')).toMatchObject({
+      kind: 'channel',
+      id: 'UC123',
+    });
+  });
+
   it('identifies playlists', () => {
     expect(parseYouTubeContext('https://www.youtube.com/playlist?list=PL123')).toMatchObject({
       kind: 'playlist',
