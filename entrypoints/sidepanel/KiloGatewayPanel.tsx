@@ -26,6 +26,7 @@ function requestGatewayPermission(): Promise<boolean> {
 
 export default function KiloGatewayPanel({ notes, materials }: KiloGatewayPanelProps) {
   const [apiKey, setApiKey] = useState('');
+  const [allowUpstreamDataCollection, setAllowUpstreamDataCollection] = useState(false);
   const [modelId, setModelId] = useState('');
   const [models, setModels] = useState<KiloModel[]>([]);
   const [busy, setBusy] = useState(false);
@@ -84,6 +85,7 @@ export default function KiloGatewayPanel({ notes, materials }: KiloGatewayPanelP
         model: modelId,
         maxTokens: 32,
         temperature: 0,
+        dataCollection: allowUpstreamDataCollection ? 'allow' : 'deny',
         messages: [{ role: 'user', content: 'Responda apenas: conexão OK.' }],
       });
       setStatus(`Conexão confirmada. Modelo respondente: ${response.model}.`);
@@ -110,7 +112,7 @@ export default function KiloGatewayPanel({ notes, materials }: KiloGatewayPanelP
     }
 
     const approved = window.confirm(
-      `Você está prestes a enviar ${materialCount} material(is), com ${materialText.length.toLocaleString('pt-BR')} caracteres (estimativa aproximada de ${estimatedInputTokens.toLocaleString('pt-BR')} tokens de entrada), ao Kilo Gateway para processamento pelo modelo "${modelId}". A saída está limitada a 1.800 tokens.\n\nSerão enviados somente as notas e os arquivos importados nesta sessão. A URL do YouTube e o conteúdo das páginas não serão enviados.\n\nO custo depende do modelo e da sua conta; esta versão ainda não calcula uma estimativa monetária.${usesAutoFreeRoute ? '\n\nATENÇÃO: Kilo Auto Free pode encaminhar prompts a provedores que registram entradas e saídas. Não envie dados pessoais ou confidenciais por essa rota.' : ''}\n\nDeseja continuar?`,
+      `Você está prestes a enviar ${materialCount} material(is), com ${materialText.length.toLocaleString('pt-BR')} caracteres (estimativa aproximada de ${estimatedInputTokens.toLocaleString('pt-BR')} tokens de entrada), ao Kilo Gateway para processamento pelo modelo "${modelId}". A saída está limitada a 1.800 tokens.\n\nSerão enviados somente as notas e os arquivos importados nesta sessão. A URL do YouTube e o conteúdo das páginas não serão enviados.\n\nPreferência de coleta upstream: ${allowUpstreamDataCollection ? 'permitida' : 'negada'}. O custo depende do modelo e da sua conta; esta versão ainda não calcula uma estimativa monetária.${usesAutoFreeRoute ? '\n\nATENÇÃO: Kilo Auto Free pode encaminhar prompts a provedores que registram entradas e saídas. Não envie dados pessoais ou confidenciais por essa rota.' : ''}\n\nDeseja continuar?`,
     );
     if (!approved) {
       setStatus('Envio cancelado. Nenhum material foi transmitido.');
@@ -127,6 +129,7 @@ export default function KiloGatewayPanel({ notes, materials }: KiloGatewayPanelP
         model: modelId,
         maxTokens: 1800,
         temperature: 0.35,
+        dataCollection: allowUpstreamDataCollection ? 'allow' : 'deny',
         messages: [
           {
             role: 'system',
@@ -209,6 +212,21 @@ export default function KiloGatewayPanel({ notes, materials }: KiloGatewayPanelP
       {usesAutoFreeRoute && (
         <p className="provider-warning">
           Kilo Auto Free pode encaminhar prompts a provedores que registram entradas e saídas. Não use essa rota com dados pessoais ou confidenciais.
+        </p>
+      )}
+
+      <label className="privacy-choice" htmlFor="kilo-data-collection">
+        <input
+          id="kilo-data-collection"
+          type="checkbox"
+          checked={allowUpstreamDataCollection}
+          onChange={(event) => setAllowUpstreamDataCollection(event.target.checked)}
+        />
+        Permitir coleta/retenção pelo provedor upstream (pode ser exigido por algumas rotas gratuitas)
+      </label>
+      {allowUpstreamDataCollection && (
+        <p className="provider-warning">
+          A opção permite que o provedor que executar o modelo colete ou retenha entradas e saídas, conforme seus termos. O Kilo Gateway também processa as solicitações.
         </p>
       )}
 
