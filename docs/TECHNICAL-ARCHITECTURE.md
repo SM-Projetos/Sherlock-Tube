@@ -319,6 +319,7 @@ A primeira integração do Sherlock Tube usa o Kilo Gateway, cuja API é compat�
 - Catálogo público: `GET /models`, sem autenticação.
 - Inferência: `POST /chat/completions`, com chave Bearer do usuário.
 - Solicitar somente a permissão opcional de host `https://ai-gateway.kilo.ai/*`, no momento em que o usuário carregar modelos, testar a conexão ou iniciar uma análise.
+- No Firefox, declarar `authenticationInfo`, `websiteContent` e `personallyIdentifyingInfo` como categorias opcionais de transmissão, manter `required: ["none"]` e solicitar consentimento de dados no momento do envio; a versão mínima declarada é Firefox 140. No Chromium, usar a permissão opcional de host e a confirmação explícita por operação.
 - A chave fica somente em memória no contexto do painel. Não persistir em `storage.local`, IndexedDB, exportações, logs ou backups. Ao fechar/recarregar o painel, solicitar novamente.
 - Não enviar a URL da aba, conteúdo de páginas ou dados de navegação. O primeiro fluxo transmite somente notas e arquivos que o usuário adicionou e confirmou.
 - Antes de cada análise, exibir confirmação explícita com provedor, modelo, quantidade de materiais e tamanho aproximado do texto.
