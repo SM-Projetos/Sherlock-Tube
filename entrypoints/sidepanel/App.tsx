@@ -48,7 +48,7 @@ function formatBytes(bytes: number): string {
 export default function App() {
   const [url, setUrl] = useState('');
   const [context, setContext] = useState<YouTubeContext | null>(null);
-  const [message, setMessage] = useState('Aguardando contexto.');
+  const [message, setMessage] = useState('Aguardando contexto.');\n  const [metadata, setMetadata] = useState<YouTubePageMetadata | null>(null);\n  const [collecting, setCollecting] = useState(false);
   const [notes, setNotes] = useState('');
   const [importedMaterials, setImportedMaterials] = useState<ImportedMaterial[]>([]);
   const [materialStatus, setMaterialStatus] = useState('Nenhum arquivo importado.');
@@ -220,7 +220,25 @@ export default function App() {
           <span className="result-label">RECURSO IDENTIFICADO</span>
           <strong>{contextDescription}</strong>
           <p>{message}</p>
+          <button className="secondary-button" type="button" onClick={() => void collectPageMetadata()} disabled={collecting || !['video', 'short', 'channel', 'playlist'].includes(context?.kind ?? '')}>
+            {collecting ? 'Coletando metadados…' : 'Coletar metadados públicos'}
+          </button>
         </div>
+        {metadata && (
+          <div className="metadata-result">
+            <div className="metadata-title-row">
+              {metadata.thumbnailUrl && <img src={metadata.thumbnailUrl} alt="Miniatura pública da página" />}
+              <div><span className="result-label">DADOS CAPTURADOS</span><strong>{metadata.title ?? 'Título indisponível'}</strong>{metadata.channelName && <span>{metadata.channelName}</span>}</div>
+            </div>
+            {metadata.description && <p>{metadata.description}</p>}
+            <dl>
+              {metadata.publishedAt && <><dt>Publicação</dt><dd>{metadata.publishedAt}</dd></>}
+              {metadata.duration && <><dt>Duração</dt><dd>{metadata.duration}</dd></>}
+              {metadata.viewCount !== undefined && <><dt>Visualizações (JSON-LD)</dt><dd>{metadata.viewCount.toLocaleString('pt-BR')}</dd></>}
+            </dl>
+            <small>Coletado em {new Date(metadata.collectedAt).toLocaleString('pt-BR')} · Campos sem fonte disponível são omitidos.</small>
+          </div>
+        )}
       </section>
 
       <section className="panel-card">
