@@ -44,6 +44,26 @@ describe('Kilo Gateway adapter', () => {
     expect(result.usage?.total_tokens).toBe(20);
   });
 
+  it('can explicitly allow upstream data collection when the user opts in', async () => {
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify({
+      model: 'provider/model-a',
+      choices: [{ message: { content: 'OK' } }],
+    }), { status: 200 }));
+
+    await createKiloChatCompletion({
+      apiKey: 'secret-test-key',
+      model: 'provider/model-a',
+      messages: [{ role: 'user', content: 'Teste' }],
+      dataCollection: 'allow',
+      fetchImpl: fetchMock,
+    });
+
+    const init = fetchMock.mock.calls[0]?.[1];
+    expect(JSON.parse(String(init?.body))).toMatchObject({
+      provider: { data_collection: 'allow' },
+    });
+  });
+
   it('surfaces gateway errors without exposing request credentials', async () => {
     const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify({
       error: { message: 'Invalid API key' },
