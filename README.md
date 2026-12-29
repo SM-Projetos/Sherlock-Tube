@@ -32,6 +32,7 @@ Ainda não há integração com YouTube Data API/Analytics, persistência ou OAu
 ## Requisitos
 
 - Node.js 20.19+ ou 22.12+.
+- Firefox 140+ para o fluxo nativo de consentimento de transmissão de dados.
 - npm.
 
 ## Desenvolvimento
