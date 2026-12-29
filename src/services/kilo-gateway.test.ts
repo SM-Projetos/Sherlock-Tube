@@ -5,7 +5,7 @@ afterEach(() => vi.unstubAllGlobals());
 
 describe('Kilo Gateway adapter', () => {
   it('loads and validates the public model catalog', async () => {
-    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify({
       data: [
         { id: 'provider/model-a', name: 'Model A', context_length: 64000 },
         { id: '', name: 'Invalid' },
@@ -19,7 +19,7 @@ describe('Kilo Gateway adapter', () => {
   });
 
   it('sends chat completions with bearer auth and a deny-data-collection preference', async () => {
-    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify({
       model: 'provider/model-a',
       choices: [{ message: { content: '  Resultado  ' } }],
       usage: { prompt_tokens: 12, completion_tokens: 8, total_tokens: 20 },
@@ -32,10 +32,10 @@ describe('Kilo Gateway adapter', () => {
       fetchImpl: fetchMock,
     });
 
-    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
-    expect(url).toBe('https://ai-gateway.kilo.ai/api/v1/chat/completions');
-    expect(new Headers(init.headers).get('Authorization')).toBe('Bearer secret-test-key');
-    expect(JSON.parse(String(init.body))).toMatchObject({
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(String(url)).toBe('https://ai-gateway.kilo.ai/api/v1/chat/completions');
+    expect(new Headers(init?.headers).get('Authorization')).toBe('Bearer secret-test-key');
+    expect(JSON.parse(String(init?.body))).toMatchObject({
       model: 'provider/model-a',
       stream: false,
       provider: { data_collection: 'deny' },
@@ -45,7 +45,7 @@ describe('Kilo Gateway adapter', () => {
   });
 
   it('surfaces gateway errors without exposing request credentials', async () => {
-    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify({
       error: { message: 'Invalid API key' },
     }), { status: 401 }));
 
