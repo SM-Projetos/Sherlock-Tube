@@ -32,7 +32,10 @@ describe('Kilo Gateway adapter', () => {
       fetchImpl: fetchMock,
     });
 
-    const [url, init] = fetchMock.mock.calls[0];
+    const call = fetchMock.mock.calls[0];
+    expect(call).toBeDefined();
+    const url = call?.[0];
+    const init = call?.[1];
     expect(String(url)).toBe('https://ai-gateway.kilo.ai/api/v1/chat/completions');
     expect(new Headers(init?.headers).get('Authorization')).toBe('Bearer secret-test-key');
     expect(JSON.parse(String(init?.body))).toMatchObject({
