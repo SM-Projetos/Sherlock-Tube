@@ -322,7 +322,9 @@ A primeira integração do Sherlock Tube usa o Kilo Gateway, cuja API é compat�
 - A chave fica somente em memória no contexto do painel. Não persistir em `storage.local`, IndexedDB, exportações, logs ou backups. Ao fechar/recarregar o painel, solicitar novamente.
 - Não enviar a URL da aba, conteúdo de páginas ou dados de navegação. O primeiro fluxo transmite somente notas e arquivos que o usuário adicionou e confirmou.
 - Antes de cada análise, exibir confirmação explícita com provedor, modelo, quantidade de materiais e tamanho aproximado do texto.
-- Enviar `provider: { data_collection: "deny" }` para solicitar que o provedor upstream não colete/retenha os dados, quando suportado. Isso não elimina o processamento do próprio Kilo Gateway nem substitui sua política de privacidade.
+- Por padrão, enviar `provider: { data_collection: "deny" }` para solicitar que o provedor upstream não colete/retenha os dados. Permitir `data_collection: "allow"` somente após opção explícita e visível do usuário, pois algumas rotas gratuitas exigem essa condição. Isso não elimina o processamento do próprio Kilo Gateway nem substitui sua política de privacidade.
+- Identificar e alertar sobre `kilo-auto/free`: a documentação do gateway informa que essa rota pode encaminhar prompts a provedores que registram entradas e saídas; não enviar dados pessoais ou confidenciais por ela.
+- Antes da confirmação, exibir estimativa aproximada de tokens de entrada e limite de saída. A estimativa monetária permanece pendente; não presumir custo zero fora dos modelos identificados como gratuitos nem prometer que modelos gratuitos estarão sempre disponíveis.
 - Não habilitar fallback, rotação de credenciais, ferramentas/autonomia do agente ou envio em segundo plano no primeiro incremento.
 - O teste de conexão envia apenas uma mensagem fixa de diagnóstico, sem materiais do usuário.
 - O catálogo público não exige chave; a chamada de inferência exige autenticação.
