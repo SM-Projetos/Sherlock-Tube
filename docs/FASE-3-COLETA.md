@@ -1,43 +1,54 @@
-# Fase 3 — coleta inicial de metadados públicos
+# Fase 3 — núcleo de navegação e conformidade
 
-## Objetivo deste incremento
+## Escopo desta branch
 
-Validar um primeiro fluxo de coleta de metadados disponíveis publicamente na página atual do YouTube, mantendo a coleta sob ação explícita do usuário e sem persistência permanente.
+O nome `fase-3` identifica uma linha isolada de desenvolvimento. Ele não altera a sequência canônica do produto definida em `TECHNICAL-ARCHITECTURE.md`.
 
-## Implementado nesta branch
+A arquitetura consolidada proíbe scraping das aplicações do YouTube, incluindo extração de DOM, JSON-LD, metatags, estado interno e endpoints não documentados. Por isso, esta branch não implementa coleta de conteúdo da página.
 
-- Content script WXT para páginas YouTube, subdomínios do YouTube e youtu.be.
-- Mensagem da sidebar ao content script para solicitar a coleta.
-- Extração de JSON-LD VideoObject quando presente.
-- Fallback para metadados públicos (og:title, twitter:title, og:description, description, imagens) e título do documento.
-- Normalização de título, descrição, miniatura, canal, data, duração e contador de visualizações quando presentes na fonte.
-- Proveniência por campo e timestamp da coleta.
-- Apresentação dos campos encontrados na sidebar.
-- Testes unitários para dados estruturados, fallback e JSON-LD inválido.
+## Implementado
 
-## Limitações conhecidas
+- Identificação de tipo e ID de recurso exclusivamente pela URL.
+- Suporte ao parser para vídeos, Shorts, canais, playlists, pesquisa, página inicial e contexto desconhecido.
+- Leitura da URL da aba ativa.
+- Atualização do contexto ao trocar de aba ou quando a aba ativa informa mudança de URL/carregamento.
+- Campo para interpretar uma URL informada pelo usuário.
+- Materiais fornecidos pelo usuário mantidos somente em memória durante a sessão.
+- Testes unitários do parser de URL.
+- Workflow de CI configurado para executar também em pushes para `fase-3`.
 
-- A disponibilidade e a forma dos metadados variam por tipo de página, região, sessão e alterações do YouTube.
-- O contador de visualizações só é apresentado quando vem de interactionStatistic em JSON-LD; não é inferido do DOM nem de endpoints internos.
-- Não há garantia de que JSON-LD ou meta tags contenham todos os campos esperados.
-- Este incremento não usa YouTube Data API, não pede OAuth e não persiste dados.
-- O content script precisa estar carregado na página; se a aba já estava aberta antes da instalação/atualização da extensão, recarregue-a para injetar o script.
-- Testes automatizados não substituem validação manual em Firefox e Chromium reais.
+## Limites deliberados
+
+- Nenhum content script extrai conteúdo da página.
+- Nenhum título, descrição, miniatura, contagem, comentário ou legenda é obtido do DOM ou de JSON-LD.
+- Nenhum endpoint interno do YouTube é consultado.
+- Nenhuma chamada à YouTube Data API ou Analytics API é realizada.
+- Nenhum dado de navegação é salvo permanentemente.
+- Nenhum dado é enviado a provedor de IA.
+
+## Próximos passos permitidos
+
+1. Validar os builds e testes em CI para Firefox e Chromium.
+2. Validar manualmente o painel e a atualização do contexto nos dois navegadores.
+3. Consolidar o fluxo de materiais locais e a preparação de contexto editorial.
+4. Definir e validar o primeiro provedor de IA, com saída estruturada, orçamento e confirmação explícita antes de enviar materiais.
+5. Somente depois do gate de conformidade, avaliar integrações oficiais permitidas com YouTube Data API/Analytics API.
 
 ## Teste manual
 
-1. Instale o build de desenvolvimento ou ZIP da branch fase-3.
-2. Abra/recarregue uma página de vídeo, Short, canal ou playlist do YouTube.
-3. Abra a sidebar Sherlock Tube.
-4. Confirme o tipo de contexto identificado.
-5. Clique em Coletar metadados públicos.
-6. Verifique os campos exibidos e a mensagem de erro/ausência de dados, quando aplicável.
-7. Repita nos dois navegadores e em diferentes tipos de página.
-8. Confirme que fechar a sidebar não salva os dados permanentemente.
+1. Instale o build gerado para Firefox ou Chromium.
+2. Abra páginas de vídeo, Shorts, canais, playlists e pesquisas.
+3. Abra a sidebar e use **Ler URL da aba ativa**.
+4. Confira tipo e ID identificados sem exibição de metadados extraídos da página.
+5. Troque de aba e navegue para outro recurso; confira a atualização do contexto.
+6. Insira uma URL manualmente e use **Analisar URL**.
+7. Adicione notas e arquivos de referência; feche a sidebar e confirme que os materiais de sessão não são persistidos.
 
-## Próximas etapas sugeridas
+## Critérios de conclusão deste incremento
 
-- Verificar builds e testes automatizados no CI.
-- Testar manualmente coleta e navegação SPA no Firefox e Chromium.
-- Melhorar atualização de contexto ao navegar sem reload.
-- Só então avaliar coleta adicional e integração sob demanda com YouTube Data API, considerando suas cotas, restrições e campos realmente acessíveis.
+- Parser reconhece corretamente os tipos de URL cobertos por testes.
+- Sidebar acompanha a aba ativa e atualiza o contexto de navegação.
+- Firefox e Chromium compilam sem erros.
+- Testes e typecheck passam.
+- Não existe coleta de conteúdo por DOM, JSON-LD, metatags ou endpoints internos.
+- Não há persistência automática nem chamadas externas não solicitadas.
