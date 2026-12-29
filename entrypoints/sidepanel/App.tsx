@@ -5,6 +5,7 @@ import {
   parseYouTubeContext,
   type YouTubeContext,
 } from '../../src/domain/youtube-context';
+import type { YouTubePageMetadata } from '../../src/domain/youtube-metadata';
 import {
   MATERIAL_LIMITS,
   validateMaterialContent,
@@ -48,7 +49,9 @@ function formatBytes(bytes: number): string {
 export default function App() {
   const [url, setUrl] = useState('');
   const [context, setContext] = useState<YouTubeContext | null>(null);
-  const [message, setMessage] = useState('Aguardando contexto.');\n  const [metadata, setMetadata] = useState<YouTubePageMetadata | null>(null);\n  const [collecting, setCollecting] = useState(false);
+  const [message, setMessage] = useState('Aguardando contexto.');
+  const [metadata, setMetadata] = useState<YouTubePageMetadata | null>(null);
+  const [collecting, setCollecting] = useState(false);
   const [notes, setNotes] = useState('');
   const [importedMaterials, setImportedMaterials] = useState<ImportedMaterial[]>([]);
   const [materialStatus, setMaterialStatus] = useState('Nenhum arquivo importado.');
@@ -79,14 +82,68 @@ export default function App() {
 
       setUrl(activeTab.url);
       setContext(parseYouTubeContext(activeTab.url));
+      setMetadata(null);
       setMessage('Somente a URL da aba foi lida. Nenhum conteúdo da página foi extraído.');
     } catch {
       setMessage('Falha ao consultar a aba ativa. Verifique a permissão de abas.');
     }
   }
 
+  async function collectPageMetadata() {
+    setCollecting(true);
+    setMetadata(null);
+    try {
+      const [activeTab] = await browser.tabs.query({
+        active: true,
+        lastFocusedWindow: true,
+      });
+      if (typeof activeTab?.id !== 'number' || !activeTab.url) {
+        setMessage('Não foi possível identificar a aba ativa.');
+        return;
+      }
+
+      const activeContext = parseYouTubeContext(activeTab.url);
+      if (
+        !activeContext ||
+        !['video', 'short', 'channel', 'playlist'].includes(activeContext.kind)
+      ) {
+        setMessage('A aba ativa não está em uma página de vídeo, Short, canal ou playlist.');
+        return;
+      }
+      if (context?.url !== activeContext.url) {
+        setUrl(activeTab.url);
+        setContext(activeContext);
+        setMessage('A aba ativa mudou. O contexto foi atualizado; solicite a coleta novamente.');
+        return;
+      }
+
+      const response = await browser.tabs.sendMessage(activeTab.id, {
+        type: 'sherlock:collect-page-metadata',
+      }) as {
+        ok?: boolean;
+        metadata?: YouTubePageMetadata;
+        reason?: string;
+      } | undefined;
+
+      if (response?.ok && response.metadata) {
+        setMetadata(response.metadata);
+        setMessage('Metadados públicos disponíveis na página foram coletados. Nenhum dado foi salvo.');
+      } else {
+        setMessage(
+          response?.reason ??
+          'O coletor não respondeu. Recarregue a página do YouTube e tente novamente.',
+        );
+      }
+    } catch {
+      setMessage('Não foi possível acessar o coletor. Recarregue a página do YouTube e tente novamente.');
+    } finally {
+      setCollecting(false);
+    }
+  }
+
   function inspectUrl() {
     const parsed = parseYouTubeContext(url);
+    setMetadata(null);
     setContext(parsed);
     setMessage(
       parsed
@@ -170,6 +227,28 @@ export default function App() {
 
   useEffect(() => {
     void readActiveTab();
+
+    const handleActivated = () => {
+      void readActiveTab();
+    };
+    const handleUpdated = async (
+      tabId: number,
+      changeInfo: { status?: string; url?: string },
+    ) => {
+      if (changeInfo.status !== 'complete' && !changeInfo.url) return;
+      const [activeTab] = await browser.tabs.query({
+        active: true,
+        lastFocusedWindow: true,
+      });
+      if (activeTab?.id === tabId) void readActiveTab();
+    };
+
+    browser.tabs.onActivated.addListener(handleActivated);
+    browser.tabs.onUpdated.addListener(handleUpdated);
+    return () => {
+      browser.tabs.onActivated.removeListener(handleActivated);
+      browser.tabs.onUpdated.removeListener(handleUpdated);
+    };
   }, []);
 
   return (
@@ -345,8 +424,8 @@ export default function App() {
       </section>
 
       <footer className="app-footer">
-        <span>Protótipo de Fase 1</span>
-        <span>Sem scraping · Sem coleta automática de conteúdo</span>
+        <span>Fase 3 · Coleta sob demanda</span>
+        <span>Metadados públicos · Sem persistência automática</span>
       </footer>
     </main>
   );
