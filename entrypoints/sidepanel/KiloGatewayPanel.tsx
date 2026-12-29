@@ -43,6 +43,8 @@ export default function KiloGatewayPanel({ notes, materials }: KiloGatewayPanelP
   }, [notes, materials]);
 
   const materialCount = materials.length + (notes.trim() ? 1 : 0);
+  const usesAutoFreeRoute = modelId.trim() === 'kilo-auto/free';
+  const estimatedInputTokens = Math.ceil(materialText.length / 4);
 
   async function loadModels() {
     setBusy(true);
@@ -203,6 +205,11 @@ export default function KiloGatewayPanel({ notes, materials }: KiloGatewayPanelP
       </datalist>
       {models.length > 0 && (
         <p className="provider-hint">Catálogo carregado: {models.length} modelos. Digite para filtrar pelo ID.</p>
+      )}
+      {usesAutoFreeRoute && (
+        <p className="provider-warning">
+          Kilo Auto Free pode encaminhar prompts a provedores que registram entradas e saídas. Não use essa rota com dados pessoais ou confidenciais.
+        </p>
       )}
 
       <div className="provider-actions">
