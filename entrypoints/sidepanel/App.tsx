@@ -5,7 +5,6 @@ import {
   parseYouTubeContext,
   type YouTubeContext,
 } from '../../src/domain/youtube-context';
-import type { YouTubePageMetadata } from '../../src/domain/youtube-metadata';
 import {
   MATERIAL_LIMITS,
   validateMaterialContent,
@@ -50,8 +49,6 @@ export default function App() {
   const [url, setUrl] = useState('');
   const [context, setContext] = useState<YouTubeContext | null>(null);
   const [message, setMessage] = useState('Aguardando contexto.');
-  const [metadata, setMetadata] = useState<YouTubePageMetadata | null>(null);
-  const [collecting, setCollecting] = useState(false);
   const [notes, setNotes] = useState('');
   const [importedMaterials, setImportedMaterials] = useState<ImportedMaterial[]>([]);
   const [materialStatus, setMaterialStatus] = useState('Nenhum arquivo importado.');
@@ -82,68 +79,14 @@ export default function App() {
 
       setUrl(activeTab.url);
       setContext(parseYouTubeContext(activeTab.url));
-      setMetadata(null);
       setMessage('Somente a URL da aba foi lida. Nenhum conteúdo da página foi extraído.');
     } catch {
       setMessage('Falha ao consultar a aba ativa. Verifique a permissão de abas.');
     }
   }
 
-  async function collectPageMetadata() {
-    setCollecting(true);
-    setMetadata(null);
-    try {
-      const [activeTab] = await browser.tabs.query({
-        active: true,
-        lastFocusedWindow: true,
-      });
-      if (typeof activeTab?.id !== 'number' || !activeTab.url) {
-        setMessage('Não foi possível identificar a aba ativa.');
-        return;
-      }
-
-      const activeContext = parseYouTubeContext(activeTab.url);
-      if (
-        !activeContext ||
-        !['video', 'short', 'channel', 'playlist'].includes(activeContext.kind)
-      ) {
-        setMessage('A aba ativa não está em uma página de vídeo, Short, canal ou playlist.');
-        return;
-      }
-      if (context?.url !== activeContext.url) {
-        setUrl(activeTab.url);
-        setContext(activeContext);
-        setMessage('A aba ativa mudou. O contexto foi atualizado; solicite a coleta novamente.');
-        return;
-      }
-
-      const response = await browser.tabs.sendMessage(activeTab.id, {
-        type: 'sherlock:collect-page-metadata',
-      }) as {
-        ok?: boolean;
-        metadata?: YouTubePageMetadata;
-        reason?: string;
-      } | undefined;
-
-      if (response?.ok && response.metadata) {
-        setMetadata(response.metadata);
-        setMessage('Metadados públicos disponíveis na página foram coletados. Nenhum dado foi salvo.');
-      } else {
-        setMessage(
-          response?.reason ??
-          'O coletor não respondeu. Recarregue a página do YouTube e tente novamente.',
-        );
-      }
-    } catch {
-      setMessage('Não foi possível acessar o coletor. Recarregue a página do YouTube e tente novamente.');
-    } finally {
-      setCollecting(false);
-    }
-  }
-
   function inspectUrl() {
     const parsed = parseYouTubeContext(url);
-    setMetadata(null);
     setContext(parsed);
     setMessage(
       parsed
@@ -299,25 +242,7 @@ export default function App() {
           <span className="result-label">RECURSO IDENTIFICADO</span>
           <strong>{contextDescription}</strong>
           <p>{message}</p>
-          <button className="secondary-button" type="button" onClick={() => void collectPageMetadata()} disabled={collecting || !['video', 'short', 'channel', 'playlist'].includes(context?.kind ?? '')}>
-            {collecting ? 'Coletando metadados…' : 'Coletar metadados públicos'}
-          </button>
-        </div>
-        {metadata && (
-          <div className="metadata-result">
-            <div className="metadata-title-row">
-              {metadata.thumbnailUrl && <img src={metadata.thumbnailUrl} alt="Miniatura pública da página" />}
-              <div><span className="result-label">DADOS CAPTURADOS</span><strong>{metadata.title ?? 'Título indisponível'}</strong>{metadata.channelName && <span>{metadata.channelName}</span>}</div>
-            </div>
-            {metadata.description && <p>{metadata.description}</p>}
-            <dl>
-              {metadata.publishedAt && <><dt>Publicação</dt><dd>{metadata.publishedAt}</dd></>}
-              {metadata.duration && <><dt>Duração</dt><dd>{metadata.duration}</dd></>}
-              {metadata.viewCount !== undefined && <><dt>Visualizações (JSON-LD)</dt><dd>{metadata.viewCount.toLocaleString('pt-BR')}</dd></>}
-            </dl>
-            <small>Coletado em {new Date(metadata.collectedAt).toLocaleString('pt-BR')} · Campos sem fonte disponível são omitidos.</small>
-          </div>
-        )}
+
       </section>
 
       <section className="panel-card">
@@ -424,8 +349,8 @@ export default function App() {
       </section>
 
       <footer className="app-footer">
-        <span>Fase 3 · Coleta sob demanda</span>
-        <span>Metadados públicos · Sem persistência automática</span>
+        <span>Contexto de navegação</span>
+        <span>Somente URL, rota e ID · Sem scraping</span>
       </footer>
     </main>
   );
