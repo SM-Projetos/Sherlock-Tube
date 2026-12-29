@@ -122,7 +122,7 @@ export function extractYouTubePageMetadata(
   const sourceByField: YouTubePageMetadata['sourceByField'] = {};
   const structuredTitle = firstString(video?.name, channel?.name);
   const metaTitle = meta(document, 'og:title', 'twitter:title');
-  const title = structuredTitle ?? metaTitle ?? document.title.trim() || undefined;
+  const title = structuredTitle ?? metaTitle ?? (document.title.trim() || undefined);
   const structuredDescription = firstString(video?.description, channel?.description);
   const metaDescription = meta(document, 'og:description', 'description', 'twitter:description');
   const description = structuredDescription ?? metaDescription;
