@@ -18,10 +18,10 @@ interface KiloGatewayPanelProps {
 
 const GATEWAY_ORIGIN = 'https://ai-gateway.kilo.ai/*';
 
-async function requestGatewayPermission(): Promise<boolean> {
-  const permission = { origins: [GATEWAY_ORIGIN] };
-  const alreadyGranted = await browser.permissions.contains(permission);
-  return alreadyGranted || browser.permissions.request(permission);
+function requestGatewayPermission(): Promise<boolean> {
+  // Call directly from the click handler so the browser can associate the
+  // optional-host permission prompt with the user's gesture.
+  return browser.permissions.request({ origins: [GATEWAY_ORIGIN] });
 }
 
 export default function KiloGatewayPanel({ notes, materials }: KiloGatewayPanelProps) {
